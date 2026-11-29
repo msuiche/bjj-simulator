@@ -1,6 +1,6 @@
 import { Rig, BELTS } from './fighter.js';
 import { rigFor, POSES } from './poses.js';
-import { TECHS, SUBS, GUARDS, DOMINANT, REST } from './techniques.js';
+import { TECHS, SUBS, GUARDS, DOMINANT, PASSED, REST } from './techniques.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // A hold that is neither finished nor escaped in this long burns out the
@@ -12,10 +12,20 @@ const OPP = 1;
 // How dominant each position is for whoever holds it, and which submissions
 // are attacked from the bottom slot of their pose.
 const VALUE = {
-  standing: 0, closedGuard: 0.4, halfGuard: 1, sideControl: 2, kneeOnBelly: 2.5, mount: 3, backControl: 4,
+  standing: 0, openGuard: 0.3, butterflyGuard: 0.3, closedGuard: 0.4, halfGuard: 1, turtle: 1.5, sideControl: 2,
+  northSouth: 2.2, kneeOnBelly: 2.5, mount: 3, backControl: 4,
   armbar: 5, americana: 5, kimura: 5, rnc: 5, triangle: 5, guillotine: 5,
+  armTriangle: 5, bowAndArrow: 5, collarChoke: 5, ankleLock: 5, omoplata: 5, nsChoke: 5,
 };
-const BOTTOM_ATTACK = ['triangle', 'guillotine'];
+const BOTTOM_ATTACK = ['triangle', 'guillotine', 'omoplata'];
+
+// How the opponent likes to fight: a multiplier on how much they value each kind of technique.
+export const STYLES = {
+  balanced: { name: 'Balanced', bias: {} },
+  wrestler: { name: 'Wrestler', bias: { takedown: 1.9, pass: 1.6, advance: 1.4, sub: 0.6 } },
+  guard: { name: 'Guard player', bias: { sweep: 1.9, neutral: 1.6, sub: 1.2, takedown: 0.5 } },
+  hunter: { name: 'Submission hunter', bias: { sub: 2.2, advance: 1.1, pass: 0.8 } },
+};
 
 // Everything the HUD and the match tree need to say about a position.
 export function posInfo(pos) {
@@ -59,8 +69,9 @@ export class Game {
     return { name, belt, skill: BELTS[belt].skill, stamina: 100, points: 0, adv: 0, braced: false, flags: {} };
   }
 
-  start({ mode = 'spar', belt = 'white', duration = 300 } = {}) {
+  start({ mode = 'spar', belt = 'white', duration = 300, style = 'balanced' } = {}) {
     this.mode = mode;
+    this.style = STYLES[style] ? style : 'balanced';
     this.duration = duration;
     this.time = duration;
     this.side = [this.newSide('You', 'blue'), this.newSide(`${BELTS[belt].name} belt`, belt)];
@@ -154,9 +165,9 @@ export class Game {
     const role = this.roleOf(fid);
     const to = tech.to;
     const fl = this.side[fid].flags;
-    if (from === 'standing' && to !== 'backControl') out.push(['Takedown', 2]);
+    if (from === 'standing' && to !== 'backControl' && to !== 'turtle') out.push(['Takedown', 2]);
     if (role === 'bottom' && GUARDS.includes(from) && to !== 'backControl') out.push(['Sweep', 2]);
-    if (role === 'top' && GUARDS.includes(from) && ['sideControl', 'kneeOnBelly', 'mount'].includes(to)) out.push(['Guard pass', 3]);
+    if (role === 'top' && GUARDS.includes(from) && PASSED.includes(to)) out.push(['Guard pass', 3]);
     if (to === 'mount' && !fl.mount) out.push(['Mount', 4]);
     if (to === 'backControl' && !fl.back) out.push(['Back control', 4]);
     if (to === 'kneeOnBelly' && !fl.kob) out.push(['Knee on belly', 2]);
@@ -285,7 +296,9 @@ export class Game {
     const q = this.seq;
     const key = q.keys[q.i];
     const last = q.i === q.keys.length - 1;
-    for (let i = 0; i < 2; i++) this.f[i].setTarget(key.rigs[i], last ? q.finish : key.dur, last && i === q.liftId ? q.lift : 0, !last);
+    // one key: the usual ease. Several: flow in, through and out.
+    const flow = q.keys.length === 1 ? null : q.i === 0 ? 'in' : last ? 'out' : 'mid';
+    for (let i = 0; i < 2; i++) this.f[i].setTarget(key.rigs[i], last ? q.finish : key.dur, last && i === q.liftId ? q.lift : 0, flow);
     if (this.action) this.action.step = q.keys.length === 1 ? 1 : key.say;
   }
 
@@ -584,6 +597,18 @@ export class Game {
     this.after = null;
   }
 
+  // Drill: put the fighters straight into any position.
+  jumpTo(posId, playerOnTop) {
+    if (this.mode !== 'drill' || this.phase !== 'idle' || !POSES[posId]) return;
+    const topId = playerOnTop ? PLAYER : OPP;
+    const sign = this.pickSign(posId, topId);
+    this.pos = { id: posId, topId, sign };
+    this.seq = null;
+    this.applyPose(posId, topId, sign, 1.0, topId, 0.15);
+    this.phase = 'move';
+    this.after = null;
+  }
+
   resetStanding() {
     if (this.phase !== 'idle') return;
     const sign = this.pickSign('standing', this.pos.topId);
@@ -607,10 +632,9 @@ export class Game {
       let v = 1;
       if (t.kind === 'sub') v = 7;
       else if (t.kind === 'escape') v = bad ? 4.5 : 2;
-      else if (t.id === 'stand_up') v = 0.5;
-      else if (t.id === 'pull_guard') v = 0.6;
-      else if (t.id === 'kob_side') v = 0.3;
+      else if (t.kind === 'neutral') v = t.id === 'pull_guard' ? 0.6 : 0.35;
       else v = 1.5 + this.pointsFor(OPP, t).reduce((a, [, n]) => a + n, 0);
+      v *= STYLES[this.style].bias[t.kind] || 1;
       choices.push([t.id, p * v + 0.04]);
     }
     choices.push(['rest', S.stamina < 30 ? 3 : S.stamina < 55 ? 0.6 : 0.05]);
@@ -638,7 +662,7 @@ export class Game {
       opts = this.available(fid);
     }
     // Keep the roll on the mat and moving between positions
-    const pool = opts.filter((t) => t.id !== 'stand_up' && t.id !== 'kob_side');
+    const pool = opts.filter((t) => t.to !== 'standing' && t.id !== 'kob_side' && t.id !== 'ns_side');
     const pick = (pool.length ? pool : opts)[Math.floor(this.rng() * (pool.length ? pool.length : opts.length))];
     if (pick) this.attempt(fid, pick.id);
   }

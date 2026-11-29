@@ -9,7 +9,7 @@ export const TECHS = [
   { id: 'pull_guard', name: 'Pull Guard', from: 'standing', role: 'any', to: 'closedGuard', ends: 'bottom', base: 0.9, cost: 6, kind: 'neutral' },
 
   // Closed guard
-  { id: 'open_guard', name: 'Open the Guard', from: 'closedGuard', role: 'top', to: 'halfGuard', ends: 'top', base: 0.55, cost: 10, kind: 'advance' },
+  { id: 'open_guard', name: 'Open the Guard', from: 'closedGuard', role: 'top', to: 'openGuard', ends: 'top', base: 0.6, cost: 8, kind: 'neutral' },
   { id: 'stack_pass', name: 'Stack Pass', from: 'closedGuard', role: 'top', to: 'sideControl', ends: 'top', base: 0.32, cost: 16, kind: 'pass' },
   { id: 'stand_up', name: 'Stand Up and Disengage', from: 'closedGuard', role: 'top', to: 'standing', ends: 'top', base: 0.6, cost: 8, kind: 'neutral' },
   { id: 'scissor', name: 'Scissor Sweep', from: 'closedGuard', role: 'bottom', to: 'mount', ends: 'top', base: 0.34, cost: 15, kind: 'sweep' },
@@ -49,6 +49,53 @@ export const TECHS = [
   { id: 'rnc', name: 'Rear Naked Choke', from: 'backControl', role: 'top', to: 'rnc', ends: 'top', base: 0.36, cost: 14, kind: 'sub' },
   { id: 'back_mount', name: 'Roll Through to Mount', from: 'backControl', role: 'top', to: 'mount', ends: 'top', base: 0.55, cost: 8, kind: 'advance' },
   { id: 'back_escape', name: 'Turn In to Guard', from: 'backControl', role: 'bottom', to: 'closedGuard', ends: 'top', base: 0.35, cost: 13, kind: 'escape' },
+
+  // ----- more options from the original positions -----
+  { id: 'snap_down', name: 'Snap Down', from: 'standing', role: 'any', to: 'turtle', ends: 'top', base: 0.42, cost: 11, kind: 'advance' },
+  { id: 'hip_bump', name: 'Hip Bump Sweep', from: 'closedGuard', role: 'bottom', to: 'mount', ends: 'top', base: 0.3, cost: 13, kind: 'sweep' },
+  { id: 'omoplata', name: 'Omoplata', from: 'closedGuard', role: 'bottom', to: 'omoplata', ends: 'bottom', base: 0.24, cost: 15, kind: 'sub' },
+  { id: 'cg_butterfly', name: 'Open to Butterfly Guard', from: 'closedGuard', role: 'bottom', to: 'butterflyGuard', ends: 'bottom', base: 0.85, cost: 4, kind: 'neutral' },
+  { id: 'sc_ns', name: 'Walk Around to North-South', from: 'sideControl', role: 'top', to: 'northSouth', ends: 'top', base: 0.72, cost: 6, kind: 'advance' },
+  { id: 'arm_triangle', name: 'Arm Triangle', from: 'sideControl', role: 'top', to: 'armTriangle', ends: 'top', base: 0.28, cost: 14, kind: 'sub' },
+  { id: 'sc_turtle', name: 'Turn to Turtle', from: 'sideControl', role: 'bottom', to: 'turtle', ends: 'bottom', base: 0.6, cost: 8, kind: 'escape' },
+  { id: 'collar_choke', name: 'Cross Collar Choke', from: 'mount', role: 'top', to: 'collarChoke', ends: 'top', base: 0.3, cost: 13, kind: 'sub' },
+  { id: 'mount_triangle', name: 'Arm Triangle', from: 'mount', role: 'top', to: 'armTriangle', ends: 'top', base: 0.26, cost: 14, kind: 'sub' },
+  { id: 'bow_arrow', name: 'Bow and Arrow Choke', from: 'backControl', role: 'top', to: 'bowAndArrow', ends: 'top', base: 0.32, cost: 15, kind: 'sub' },
+
+  // ----- open guard -----
+  { id: 'torreando', name: 'Torreando Pass', from: 'openGuard', role: 'top', to: 'sideControl', ends: 'top', base: 0.42, cost: 12, kind: 'pass' },
+  { id: 'og_knee_cut', name: 'Knee Cut to Half Guard', from: 'openGuard', role: 'top', to: 'halfGuard', ends: 'top', base: 0.6, cost: 9, kind: 'advance' },
+  { id: 'leg_drag', name: 'Leg Drag to Knee on Belly', from: 'openGuard', role: 'top', to: 'kneeOnBelly', ends: 'top', base: 0.3, cost: 14, kind: 'pass' },
+  { id: 'ankle_lock', name: 'Straight Ankle Lock', from: 'openGuard', role: 'top', to: 'ankleLock', ends: 'top', base: 0.26, cost: 13, kind: 'sub' },
+  { id: 'og_back_away', name: 'Back Away to the Feet', from: 'openGuard', role: 'top', to: 'standing', ends: 'top', base: 0.85, cost: 4, kind: 'neutral' },
+  { id: 'tripod', name: 'Tripod Sweep', from: 'openGuard', role: 'bottom', to: 'openGuard', ends: 'top', base: 0.36, cost: 12, kind: 'sweep' },
+  { id: 'og_triangle', name: 'Triangle Choke', from: 'openGuard', role: 'bottom', to: 'triangle', ends: 'bottom', base: 0.26, cost: 16, kind: 'sub' },
+  { id: 'og_close', name: 'Close the Guard', from: 'openGuard', role: 'bottom', to: 'closedGuard', ends: 'bottom', base: 0.62, cost: 6, kind: 'neutral' },
+  { id: 'og_butterfly', name: 'Sit Up to Butterfly', from: 'openGuard', role: 'bottom', to: 'butterflyGuard', ends: 'bottom', base: 0.7, cost: 6, kind: 'neutral' },
+  { id: 'tech_standup', name: 'Technical Stand-Up', from: 'openGuard', role: 'bottom', to: 'standing', ends: 'top', base: 0.6, cost: 8, kind: 'neutral' },
+
+  // ----- butterfly guard -----
+  { id: 'bf_smash', name: 'Smash Pass to Half Guard', from: 'butterflyGuard', role: 'top', to: 'halfGuard', ends: 'top', base: 0.5, cost: 10, kind: 'advance' },
+  { id: 'body_lock', name: 'Body Lock Pass', from: 'butterflyGuard', role: 'top', to: 'sideControl', ends: 'top', base: 0.36, cost: 14, kind: 'pass' },
+  { id: 'bf_back_away', name: 'Back Away to the Feet', from: 'butterflyGuard', role: 'top', to: 'standing', ends: 'top', base: 0.85, cost: 4, kind: 'neutral' },
+  { id: 'butterfly_sweep', name: 'Butterfly Sweep', from: 'butterflyGuard', role: 'bottom', to: 'mount', ends: 'top', base: 0.36, cost: 14, kind: 'sweep' },
+  { id: 'bf_drag', name: 'Arm Drag to the Back', from: 'butterflyGuard', role: 'bottom', to: 'backControl', ends: 'top', base: 0.3, cost: 13, kind: 'advance' },
+  { id: 'bf_guillotine', name: 'Guillotine', from: 'butterflyGuard', role: 'bottom', to: 'guillotine', ends: 'bottom', base: 0.24, cost: 14, kind: 'sub' },
+  { id: 'bf_close', name: 'Pull to Closed Guard', from: 'butterflyGuard', role: 'bottom', to: 'closedGuard', ends: 'bottom', base: 0.7, cost: 5, kind: 'neutral' },
+
+  // ----- north-south -----
+  { id: 'ns_choke', name: 'North-South Choke', from: 'northSouth', role: 'top', to: 'nsChoke', ends: 'top', base: 0.3, cost: 14, kind: 'sub' },
+  { id: 'ns_kimura', name: 'Kimura', from: 'northSouth', role: 'top', to: 'kimura', ends: 'top', base: 0.28, cost: 14, kind: 'sub' },
+  { id: 'ns_side', name: 'Return to Side Control', from: 'northSouth', role: 'top', to: 'sideControl', ends: 'top', base: 0.92, cost: 3, kind: 'neutral' },
+  { id: 'ns_guard', name: 'Spin Under to Guard', from: 'northSouth', role: 'bottom', to: 'openGuard', ends: 'bottom', base: 0.36, cost: 12, kind: 'escape' },
+  { id: 'ns_turtle', name: 'Roll to Turtle', from: 'northSouth', role: 'bottom', to: 'turtle', ends: 'bottom', base: 0.5, cost: 9, kind: 'escape' },
+
+  // ----- turtle (top = the fighter attacking the turtle) -----
+  { id: 'turtle_back', name: 'Hooks In, Take the Back', from: 'turtle', role: 'top', to: 'backControl', ends: 'top', base: 0.5, cost: 10, kind: 'advance' },
+  { id: 'turtle_side', name: 'Flatten to Side Control', from: 'turtle', role: 'top', to: 'sideControl', ends: 'top', base: 0.5, cost: 9, kind: 'advance' },
+  { id: 'turtle_guard', name: 'Sit Through to Guard', from: 'turtle', role: 'bottom', to: 'openGuard', ends: 'bottom', base: 0.5, cost: 9, kind: 'escape' },
+  { id: 'turtle_stand', name: 'Stand Up', from: 'turtle', role: 'bottom', to: 'standing', ends: 'top', base: 0.4, cost: 10, kind: 'escape' },
+  { id: 'sit_out', name: 'Sit-Out Reversal', from: 'turtle', role: 'bottom', to: 'turtle', ends: 'top', base: 0.28, cost: 13, kind: 'escape' },
 ];
 
 // Where a failed submission ends up. `prev` returns to the position it was
@@ -60,10 +107,18 @@ export const SUBS = {
   rnc: { escape: 'prev' },
   triangle: { escape: 'prev' },
   guillotine: { escape: 'prev' },
+  armTriangle: { escape: 'prev' },
+  bowAndArrow: { escape: 'prev' },
+  collarChoke: { escape: 'prev' },
+  ankleLock: { escape: 'prev' },
+  omoplata: { escape: 'prev' },
+  nsChoke: { escape: 'prev' },
 };
 
-export const GUARDS = ['closedGuard', 'halfGuard'];
-export const DOMINANT = ['sideControl', 'kneeOnBelly', 'mount', 'backControl'];
+export const GUARDS = ['closedGuard', 'halfGuard', 'openGuard', 'butterflyGuard'];
+export const DOMINANT = ['sideControl', 'kneeOnBelly', 'mount', 'backControl', 'northSouth', 'turtle'];
+// Positions that count as having passed the guard.
+export const PASSED = ['sideControl', 'kneeOnBelly', 'mount', 'northSouth'];
 export const REST = { id: 'rest', name: 'Breathe and Base', cost: 0, kind: 'rest' };
 
 // How each technique unfolds: three captions (set-up, key movement, finish)
@@ -76,7 +131,7 @@ const FLOW = {
   arm_drag: { say: ['Drag the arm across', 'Step behind', 'Sit them down, hooks in'], via: [via('standBack')] },
   pull_guard: { say: ['Take grips', 'Sit and pull', 'Close the guard'], via: [via('sitGuard')] },
 
-  open_guard: { say: ['Posture up', 'Break the ankles open', 'Settle into half guard'], via: [via('guardOpen')] },
+  open_guard: { say: ['Posture up', 'Break the ankles open', 'Stand up in their open guard'], via: [via('guardOpen')] },
   stack_pass: { say: ['Posture up', 'Stack the hips', 'Clear the legs'], via: [via('guardOpen', { say: 0 }), via('stack')] },
   stand_up: { say: ['Posture up', 'Break the guard', 'Back to the feet'], via: [via('guardOpen')] },
   scissor: { say: ['Break their posture', 'Scissor the legs', 'Come up into mount'], via: [via('scissor')] },
@@ -91,12 +146,12 @@ const FLOW = {
   half_back: { say: ['Dig the underhook', 'Duck out the back door', 'Hooks in'], via: [via('dogfight')] },
 
   kob: { say: ['Post on the chest', 'Pop up', 'Knee on the belly'] },
-  side_mount: { say: ['Pin the hips', 'Step the leg over', 'Settle the mount'] },
+  side_mount: { say: ['Pin the hips', 'Step the leg over', 'Settle the mount'], via: [via('stepOver')] },
   kimura: { say: ['Isolate the far arm', 'Figure-four grip', 'Crank it behind the back'] },
   side_half: { say: ['Frame on the neck and hip', 'Shrimp the hips out', 'Catch a leg'], via: [via('shrimp')] },
   side_guard: { say: ['Frame on the neck and hip', 'Shrimp the hips out', 'Square up and close'], via: [via('shrimp')] },
 
-  kob_mount: { say: ['Grip the collar', 'Slide the knee across', 'Settle the mount'] },
+  kob_mount: { say: ['Grip the collar', 'Slide the knee across', 'Settle the mount'], via: [via('stepOver')] },
   kob_armbar: { say: ['Pull the near arm', 'Spin over the head', 'Sit back and extend'] },
   kob_side: { say: ['Lower the hips', 'Drop the weight', 'Chest to chest'] },
   kob_half: { say: ['Push the knee', 'Shrimp the hips out', 'Catch a leg'] },
@@ -106,10 +161,47 @@ const FLOW = {
   americana: { say: ['Pin the wrist to the mat', 'Thread the figure-four', 'Paint the mat'] },
   mount_back: { say: ['Make them turn', 'Chest to their back', 'Hooks in'], via: [via('turnAway')] },
   upa: { say: ['Trap an arm and a foot', 'Bridge hard', 'Roll up on top'], via: [via('bridge')] },
-  elbow_escape: { say: ['Frame on the hips', 'Shrimp and free a knee', 'Catch half guard'] },
+  elbow_escape: { say: ['Frame on the hips', 'Shrimp and free a knee', 'Catch half guard'], via: [via('elbowKnee')] },
 
   rnc: { say: ['Win the hand fight', 'Slide under the chin', 'Lock it and squeeze'] },
   back_mount: { say: ['Follow the turn', 'Step over', 'Settle the mount'] },
-  back_escape: { say: ['Fight the hands', 'Slide the shoulders to the mat', 'Turn in to guard'] },
+  snap_down: { say: ['Collar tie', 'Snap the head down', 'Sprawl on top'], via: [via('snapDown')] },
+  hip_bump: { say: ['Sit up into them', 'Bump the hips through', 'Roll up into mount'], via: [via('guardDrag')] },
+  omoplata: { say: ['Overhook the arm', 'Swing the leg over the shoulder', 'Sit up and lean forward'] },
+  cg_butterfly: { say: ['Open the ankles', 'Sit up', 'Hooks inside the thighs'] },
+  sc_ns: { say: ['Keep the chest heavy', 'Walk around the head', 'Settle north-south'] },
+  arm_triangle: { say: ['Push the arm across the face', 'Drop the head beside theirs', 'Squeeze and walk to the side'] },
+  sc_turtle: { say: ['Frame and bridge', 'Turn to the knees', 'Tuck the elbows'] },
+  collar_choke: { say: ['First hand deep in the collar', 'Cross the second hand', 'Drop the elbows and squeeze'] },
+  mount_triangle: { say: ['Push the arm across the face', 'Drop the head beside theirs', 'Dismount and squeeze'] },
+  bow_arrow: { say: ['Grip the far collar', 'Catch the leg', 'Lean back and pull'] },
+  torreando: { say: ['Grip both knees', 'Throw the legs aside', 'Drop the chest to side control'], via: [via('torreando')] },
+  og_knee_cut: { say: ['Step between the legs', 'Cut the knee across', 'Settle in half guard'] },
+  leg_drag: { say: ['Grip the ankle', 'Drag the leg across', 'Knee on the belly'], via: [via('torreando')] },
+  ankle_lock: { say: ['Trap the foot under the armpit', 'Sit back', 'Arch and extend'] },
+  og_back_away: { say: ['Clear the grips', 'Step back', 'Reset on the feet'] },
+  tripod: { say: ['Hook an ankle, foot on the hip', 'Push and pull', 'Come up on top'] },
+  og_triangle: { say: ['Control one arm', 'Shoot the leg over the shoulder', 'Lock the triangle'] },
+  og_close: { say: ['Pull them in', 'Wrap the legs', 'Lock the ankles'] },
+  og_butterfly: { say: ['Sit up', 'Scoot in', 'Hooks inside the thighs'] },
+  tech_standup: { say: ['Post a hand and a foot', 'Swing the leg under', 'Stand up in base'] },
+  bf_smash: { say: ['Drive the knees together', 'Smash to one side', 'Settle in half guard'] },
+  body_lock: { say: ['Lock the hands around the waist', 'Flatten them out', 'Walk around the legs'] },
+  bf_back_away: { say: ['Clear the hooks', 'Step back', 'Reset on the feet'] },
+  butterfly_sweep: { say: ['Underhook and overhook', 'Fall to the hip and lift', 'Follow up into mount'], via: [via('butterflyLift')] },
+  bf_drag: { say: ['Drag the arm across', 'Scoot behind', 'Take the back'], via: [via('guardDrag')] },
+  bf_guillotine: { say: ['Snap the head down', 'Wrap the neck', 'Fall back and squeeze'] },
+  bf_close: { say: ['Pull them in', 'Wrap the legs', 'Lock the ankles'] },
+  ns_choke: { say: ['Slide the arm under the neck', 'Drop the shoulder', 'Sprawl and squeeze'] },
+  ns_kimura: { say: ['Isolate the far arm', 'Figure-four grip', 'Step over the head and crank'] },
+  ns_side: { say: ['Stay heavy', 'Walk back around', 'Chest to chest'] },
+  ns_guard: { say: ['Frame on the hips', 'Swing the legs under', 'Recover guard'] },
+  ns_turtle: { say: ['Bridge and turn', 'Roll to the knees', 'Tuck the elbows'] },
+  turtle_back: { say: ['Seatbelt grip', 'Roll them over a shoulder', 'Hooks in'] },
+  turtle_side: { say: ['Block the far arm', 'Drive them flat', 'Settle side control'] },
+  turtle_guard: { say: ['Post a hand', 'Sit through', 'Face them in guard'] },
+  turtle_stand: { say: ['Peel the grip', 'Step a foot up', 'Stand and turn'] },
+  sit_out: { say: ['Trap the arm', 'Sit out and turn', 'Come up behind them'] },
+  back_escape: { say: ['Fight the hands', 'Slide the shoulders to the mat', 'Turn in to guard'], via: [via('backSlide')] },
 };
 for (const t of TECHS) Object.assign(t, { say: ['Set up', 'Move', 'Finish'], via: [] }, FLOW[t.id]);

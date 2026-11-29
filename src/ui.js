@@ -13,17 +13,25 @@ const LADDER = [
   ['backControl', 'Back control'],
   ['mount', 'Mount'],
   ['kneeOnBelly', 'Knee on belly'],
+  ['northSouth', 'North-south'],
   ['sideControl', 'Side control'],
+  ['turtle', 'Turtle'],
   ['halfGuard', 'Half guard'],
+  ['butterflyGuard', 'Butterfly guard'],
+  ['openGuard', 'Open guard'],
   ['closedGuard', 'Closed guard'],
   ['standing', 'Standing'],
 ];
-const SUB_BASE = { rnc: 'backControl', armbar: 'mount', americana: 'mount', kimura: 'sideControl', triangle: 'closedGuard', guillotine: 'closedGuard' };
+const SUB_BASE = {
+  rnc: 'backControl', bowAndArrow: 'backControl', armbar: 'mount', americana: 'mount', collarChoke: 'mount',
+  kimura: 'sideControl', armTriangle: 'sideControl', nsChoke: 'northSouth', ankleLock: 'openGuard',
+  triangle: 'closedGuard', guillotine: 'closedGuard', omoplata: 'closedGuard',
+};
 
 export class UI {
   constructor(game) {
     this.game = game;
-    this.opts = { mode: 'spar', belt: 'white', duration: 300 };
+    this.opts = { mode: 'spar', belt: 'white', duration: 300, style: 'balanced' };
     this.sig = '';
     this.ladderSig = '';
     this.lastEvent = 0;
@@ -36,7 +44,7 @@ export class UI {
     this.threatSig = '';
 
     // View options (remembered between visits)
-    this.view = { tags: true, rings: true, steps: true, threats: true, slow: false };
+    this.view = { tags: true, rings: true, steps: true, threats: true, slow: false, trails: true };
     try {
       Object.assign(this.view, JSON.parse(localStorage.getItem('bjj-view') || '{}'));
     } catch {
@@ -59,6 +67,28 @@ export class UI {
     this.bindSeg('optMode', 'mode');
     this.bindSeg('optBelt', 'belt');
     this.bindSeg('optTime', 'duration', Number);
+    this.bindSeg('optStyle', 'style');
+    // Drill: jump straight to any position
+    const jump = $('jumpPos');
+    for (const [id, label] of LADDER) {
+      if (id === 'standing') continue;
+      for (const top of [1, 0]) {
+        const o = document.createElement('option');
+        o.value = `${id}|${top}`;
+        o.textContent = `${label}: ${id === 'backControl' ? (top ? 'you have it' : 'they have it') : top ? 'you on top' : 'you underneath'}`;
+        jump.appendChild(o);
+      }
+    }
+    jump.onchange = () => {
+      if (!jump.value) return;
+      const [id, top] = jump.value.split('|');
+      game.jumpTo(id, top === '1');
+      jump.value = '';
+      jump.blur();
+    };
+    for (const b of document.querySelectorAll('#camRow button')) {
+      b.onclick = () => this.onCamera && this.onCamera(b.dataset.cam);
+    }
     $('btnStart').onclick = () => this.startMatch();
     $('btnRematch').onclick = () => this.startMatch();
     $('btnReview').onclick = () => this.enterReview();
@@ -145,7 +175,10 @@ export class UI {
       if (!b) return;
       for (const x of el.children) x.classList.toggle('on', x === b);
       this.opts[key] = cast(b.dataset.v);
-      if (key === 'mode') $('optTime').style.opacity = this.opts.mode === 'drill' ? 0.35 : 1;
+      if (key === 'mode') {
+        $('optTime').style.opacity = this.opts.mode === 'drill' ? 0.35 : 1;
+        $('optStyle').style.opacity = this.opts.mode === 'drill' ? 0.35 : 1;
+      }
     });
   }
 
@@ -341,6 +374,7 @@ export class UI {
     const drill = this.opts.mode === 'drill';
     $('btnSwitch').classList.toggle('hidden', !drill);
     $('btnStand').classList.toggle('hidden', !drill);
+    $('jumpPos').classList.toggle('hidden', !drill);
     $('clock').classList.toggle('drill', drill);
     $('n1').textContent = 'Opponent';
     $('b1').textContent = `Blue gi · ${BELTS[this.opts.belt].name.toLowerCase()} belt`;

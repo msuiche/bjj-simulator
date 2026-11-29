@@ -10,6 +10,7 @@ import { createPost } from './post.js';
 import { Sfx } from './audio.js';
 import { softDot } from './textures.js';
 import { loadFaceAsset } from './faceAsset.js';
+import { MotionFx } from './fx.js';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.getElementById('scene');
@@ -94,6 +95,9 @@ for (let i = 0; i < 36; i++) {
   noAO.push(s);
   puffs.push({ s, vel: new THREE.Vector3(), life: 0, max: 1 });
 }
+const motion = new MotionFx(scene, fighters, [0xfff0d0, 0x9cc0ff]);
+noAO.push(...motion.meshes);
+
 // Coloured floor rings and screen-space name tags, so it is always clear who is who
 const rings = [0xfff0c8, 0x4f7fe8].map((color) => {
   const m = new THREE.Mesh(
@@ -207,7 +211,15 @@ function watchPerf(realDt) {
 }
 
 // ----- camera direction -----
-const director = { shake: 0, slow: 0, lastInput: -100, fov: HOME.fov, off: new THREE.Vector3() };
+const director = { shake: 0, slow: 0, hitstop: 0, lastInput: -100, fov: HOME.fov, off: new THREE.Vector3() };
+// Camera presets from the View menu: jump to a framing, then orbit freely from there.
+const CAMERAS = { side: [3.6, 1.15, 0.2], corner: [2.7, 1.5, 2.7], top: [0.5, 4.4, 0.9] };
+ui.onCamera = (name) => {
+  const o = CAMERAS[name];
+  if (!o) return;
+  camera.position.copy(controls.target).add(new THREE.Vector3(o[0], o[1], o[2]));
+  director.lastInput = performance.now() / 1000;
+};
 controls.addEventListener('start', () => {
   director.lastInput = performance.now() / 1000;
 });
@@ -237,6 +249,8 @@ function handleFx() {
         const p = fighters[e.bottom].j.P;
         if (e.big) {
           burst(p.x, p.z, 14, 1.3);
+          motion.shock(p.x, p.z, game.mode === 'demo' ? 0.6 : 1);
+          if (game.mode !== 'demo') director.hitstop = 0.07;
           sfx.thud(1);
           director.shake = Math.max(director.shake, game.mode === 'demo' ? 0.2 : 0.55);
         } else {
@@ -345,13 +359,16 @@ function frame() {
   }
   // "Study speed" halves the pace while a technique is playing out
   const study = ui.view.slow && game.mode !== 'demo' && game.phase === 'move' ? 0.5 : 1;
-  const dt = game.paused ? 0 : realDt * scale * study;
+  // a few frozen frames on a heavy landing
+  if (director.hitstop > 0) director.hitstop -= realDt;
+  const dt = game.paused || director.hitstop > 0 ? 0 : realDt * scale * study;
   time += dt;
 
   if (!game.paused) game.update(dt);
   stepFighters(dt, time);
   handleFx();
   updatePuffs(dt);
+  motion.update(dt, camera, ui.view.trails && !game.paused);
 
   // Camera: follow the action, drift when left alone, shake on impact
   camera.position.sub(director.off);

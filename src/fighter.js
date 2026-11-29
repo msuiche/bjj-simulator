@@ -26,8 +26,14 @@ function ease(t) {
   return c - 0.035 * Math.sin(Math.PI * 2 * t);
 }
 
-// Plain smootherstep for passing through an in-between key pose.
-const soft = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+// Easing for a chain of key poses: accelerate out of the first, carry speed
+// through the middle ones, and settle into the last, so the movement flows
+// through each in-between pose instead of stopping on it.
+const FLOW = {
+  in: (t) => 1 - Math.cos((t * Math.PI) / 2),
+  mid: (t) => t,
+  out: (t) => Math.sin((t * Math.PI) / 2) + 0.03 * Math.sin(Math.PI * t) * (1 - t),
+};
 
 export class Fighter {
   constructor({ gi = 0xf2f0ea, belt = 'white', skin = 0xd9a47a, hair = 0x2a1c12, hairStyle = 'spiky', eyes = {}, headband = null, accent, face = null, tint } = {}) {
@@ -70,13 +76,13 @@ export class Fighter {
     this.body.resetCloth();
   }
 
-  setTarget(rig, dur = 0.6, lift = 0, through = false) {
+  setTarget(rig, dur = 0.6, lift = 0, flow = null) {
     this.from.copy(this.cur);
     this.to.copy(rig);
     this.t = 0;
     this.dur = Math.max(0.01, dur);
     this.lift = lift;
-    this.through = through;
+    this.flow = flow;
   }
 
   get moving() {
@@ -86,7 +92,7 @@ export class Fighter {
   update(dt, time) {
     if (this.t < 1) {
       this.t = Math.min(1, this.t + dt / this.dur);
-      const e = this.through ? soft(this.t) : ease(this.t);
+      const e = this.flow ? FLOW[this.flow](this.t) : ease(this.t);
       Rig.lerp(this.from, this.to, e, this.cur);
       if (this.lift) this.cur.p.y += this.lift * Math.sin(Math.PI * Math.min(1, Math.max(0, e)));
     }
