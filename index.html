@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Jiu-Jitsu Simulator</title>
+<link rel="icon" href="data:," />
+<style>
+  :root {
+    --ink: #0d0a08;
+    --glass: rgba(18, 14, 11, 0.6);
+    --glass-strong: rgba(18, 14, 11, 0.8);
+    --line: rgba(255, 240, 220, 0.11);
+    --text: #f4ecde;
+    --dim: #a89e90;
+    --gold: #e3b04b;
+    --you: #f4ecde;
+    --opp: #4f7fe8;
+    --good: #74c98a;
+    --bad: #e8604f;
+    --cond: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+    --body: -apple-system, "Helvetica Neue", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--text); font-family: var(--cond); -webkit-font-smoothing: antialiased; }
+  canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; font: 600 12px/18px var(--cond); color: var(--text); letter-spacing: 0.04em; }
+  .hidden { display: none !important; }
+  .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 4px; -webkit-backdrop-filter: blur(18px) saturate(1.25); backdrop-filter: blur(18px) saturate(1.25); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+
+  /* Scoreboard */
+  #scoreboard { position: absolute; top: 18px; left: 18px; display: grid; grid-template-columns: auto auto; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 6px 156px 34px 58px; align-items: stretch; height: 44px; position: relative; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row .chip { background: var(--you); }
+  .row.opp .chip { background: var(--opp); }
+  .row .who { padding: 5px 12px 0; line-height: 1.1; overflow: hidden; }
+  .row .name { font-size: 17px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+  .row .belt { font-size: 11px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; }
+  .row .adv { display: grid; place-items: center; font-size: 15px; color: var(--gold); border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .row .pts { display: grid; place-items: center; font-size: 29px; font-weight: 700; background: rgba(255, 240, 220, 0.08); font-variant-numeric: tabular-nums; }
+  .row .pts.pop { animation: pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
+  @keyframes pop { 0% { transform: scale(1); color: var(--gold); } 30% { transform: scale(1.5); color: var(--gold); } 100% { transform: scale(1); } }
+  .row .stam { position: absolute; left: 6px; right: 92px; bottom: 0; height: 3px; background: rgba(255, 240, 220, 0.08); }
+  .row .stam i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #4fa86b, var(--good)); transition: width 0.15s linear; }
+  .row .stam i.low { background: var(--bad); }
+  #clock { display: grid; place-items: center; padding: 0 18px; min-width: 104px; font-size: 36px; font-weight: 700; letter-spacing: 0.02em; background: var(--gold); color: var(--ink); font-variant-numeric: tabular-nums; }
+  #clock.drill { font-size: 18px; letter-spacing: 0.14em; }
+  #clock.late { background: var(--bad); color: #fff; }
+
+  #position { position: absolute; top: 122px; left: 18px; padding: 8px 14px 9px; border-left: 3px solid var(--gold); }
+  #position b { display: block; font-size: 21px; letter-spacing: 0.09em; text-transform: uppercase; }
+  #position span { font-size: 13px; color: var(--dim); letter-spacing: 0.05em; }
+
+  #toolbar { position: absolute; top: 18px; right: 18px; display: flex; gap: 6px; }
+  #toolbar button { padding: 8px 13px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; transition: border-color 0.15s, color 0.15s; }
+  #toolbar button:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* Positional ladder */
+  #ladder { position: absolute; top: 66px; right: 18px; width: 196px; padding: 8px 0; }
+  #ladder h4 { margin: 0 14px 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
+  #ladderSub { margin: 0 8px 6px; padding: 5px 8px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; color: rgba(255, 240, 220, 0.22); border: 1px dashed var(--line); border-radius: 3px; }
+  #ladderSub.on { color: #fff; border-style: solid; border-color: var(--bad); background: rgba(232, 96, 79, 0.28); }
+  .rung { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; padding: 4px 14px 4px 10px; font-size: 14px; letter-spacing: 0.05em; color: rgba(255, 240, 220, 0.36); transition: color 0.25s, background 0.25s; }
+  .rung i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 240, 220, 0.2); transition: all 0.25s; }
+  .rung em { font-style: normal; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .rung.on { color: var(--text); background: rgba(255, 240, 220, 0.07); }
+  .rung.on i { width: 10px; height: 10px; margin-left: -2px; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+  .rung.on.you i { background: var(--you); box-shadow: 0 0 10px var(--you); }
+  .rung.on.opp i { background: var(--opp); box-shadow: 0 0 10px var(--opp); }
+  .rung.on.opp em { color: var(--opp); }
+
+  /* Technique list */
+  #actions { position: absolute; left: 18px; bottom: 18px; width: 340px; max-width: calc(100vw - 36px); overflow: hidden; }
+  #actions h3 { margin: 0; padding: 8px 14px; font-size: 10px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line); }
+  #actions h3 em { float: right; font-style: normal; color: var(--gold); }
+  .tech { position: relative; display: grid; grid-template-columns: 24px 1fr auto 42px; gap: 9px; align-items: center; width: 100%; padding: 8px 14px 9px 10px; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; transition: background 0.12s; }
+  .tech:last-child { border-bottom: 0; }
+  .tech::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--p, 0%); background: linear-gradient(90deg, rgba(227, 176, 75, 0.15), var(--gold)); transition: width 0.3s; }
+  .tech:hover:not(:disabled) { background: rgba(227, 176, 75, 0.16); }
+  .tech:active:not(:disabled) { background: rgba(227, 176, 75, 0.3); }
+  .tech:disabled { opacity: 0.36; cursor: default; }
+  .tech kbd { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; color: var(--dim); }
+  .tech .tn { font-size: 16px; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tech .tn small { display: block; font-size: 10.5px; color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
+  .tech .tp { font-size: 13px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+  .tech .tp.sub { color: var(--bad); }
+  .tech .tc { font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  #log { position: absolute; right: 18px; bottom: 18px; width: 320px; max-width: 42vw; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+  #log div { padding: 6px 11px; font-size: 14px; letter-spacing: 0.01em; background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-left: 3px solid var(--dim); border-radius: 2px; animation: slide 0.25s ease-out; }
+  @keyframes slide { from { opacity: 0; transform: translateX(14px); } }
+  #log div.you { border-left-color: var(--you); }
+  #log div.opp { border-left-color: var(--opp); }
+  #log div.good { border-left-color: var(--good); }
+  #log div.bad { border-left-color: var(--bad); }
+  #log div.sys { border-left-color: var(--gold); }
+  #log div:nth-last-child(n+4) { opacity: 0.5; }
+
+  /* Who is doing what, step by step */
+  #action { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); min-width: 380px; max-width: calc(100vw - 36px); padding: 9px 16px 11px; border-top: 3px solid var(--you); text-align: center; }
+  #action.opp { border-top-color: var(--opp); }
+  #action .who { display: flex; gap: 10px; align-items: baseline; justify-content: center; white-space: nowrap; }
+  #action .who b { font-size: 12px; letter-spacing: 0.2em; padding: 1px 7px 1px 8px; border-radius: 2px; background: var(--you); color: var(--ink); }
+  #action.opp .who b { background: var(--opp); color: #fff; }
+  #action .who span { font-size: 21px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  #action .who em { font-style: normal; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bad); }
+  #action.done .who em { color: var(--good); }
+  #action.done ol, #action.note ol { display: none; }
+  #action ol { display: flex; gap: 6px; justify-content: center; margin: 8px 0 0; padding: 0; list-style: none; }
+  #action li { flex: 1; padding: 5px 8px 4px; font-size: 13px; letter-spacing: 0.03em; color: rgba(255, 240, 220, 0.4); border-top: 2px solid rgba(255, 240, 220, 0.14); white-space: nowrap; transition: color 0.2s, border-color 0.2s; }
+  #action li.done { color: rgba(255, 240, 220, 0.62); border-top-color: rgba(255, 240, 220, 0.5); }
+  #action li.on { color: var(--text); border-top-color: var(--gold); }
+  #action.fail li { color: rgba(255, 240, 220, 0.3); border-top-color: rgba(232, 96, 79, 0.5); }
+
+  /* Name tags that follow the fighters */
+  #tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; will-change: transform; }
+  .tag b { padding: 2px 9px 1px; font-size: 12px; letter-spacing: 0.2em; border-radius: 2px; background: var(--you); color: var(--ink); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
+  .tag.opp b { background: var(--opp); color: #fff; }
+  .tag span { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 4px #000, 0 0 2px #000; min-height: 13px; }
+  .tag i { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--you); }
+  .tag.opp i { border-top-color: var(--opp); }
+
+  /* View options */
+  #viewMenu { position: absolute; top: 58px; right: 18px; width: 232px; padding: 8px 0; z-index: 3; }
+  #viewMenu label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 6px 14px; font-size: 14px; letter-spacing: 0.04em; cursor: pointer; }
+  #viewMenu label:hover { background: rgba(255, 240, 220, 0.07); }
+  #viewMenu label small { display: block; font: 11px/1.3 var(--body); color: var(--dim); letter-spacing: 0; }
+  #viewMenu input { appearance: none; -webkit-appearance: none; width: 30px; height: 16px; border-radius: 8px; background: rgba(255, 240, 220, 0.18); position: relative; cursor: pointer; transition: background 0.15s; }
+  #viewMenu input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text); transition: transform 0.15s; }
+  #viewMenu input:checked { background: var(--gold); }
+  #viewMenu input:checked::after { transform: translateX(14px); background: var(--ink); }
+
+  #threats { margin: 8px 0 0; padding: 8px 14px 2px; border-top: 1px solid var(--line); }
+  #threats h4 { margin: 0 0 4px; color: var(--opp); }
+  #threats div { font-size: 13px; letter-spacing: 0.03em; color: rgba(255, 240, 220, 0.75); padding: 1px 0; }
+  #threats div.sub { color: #ff9a8c; }
+
+  /* Match tree: positions down the trunk, the options at each decision as branches */
+  .tree { overflow-y: auto; padding: 2px 12px 14px; scrollbar-width: thin; scrollbar-color: rgba(255, 240, 220, 0.25) transparent; }
+  .tempty { margin: 14px 4px; font: 13px/1.5 var(--body); color: var(--dim); }
+  .tnode { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 5px 10px; border-radius: 3px; background: rgba(255, 240, 220, 0.09); }
+  .tnode i { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); flex: none; }
+  .tnode.you i { background: var(--you); }
+  .tnode.opp i { background: var(--opp); }
+  .tnode.sub { background: rgba(232, 96, 79, 0.24); }
+  .tnode b { font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .tnode span { margin-left: auto; font-size: 11px; letter-spacing: 0.04em; color: var(--dim); white-space: nowrap; }
+  .tstep { margin-left: 14px; padding: 5px 6px 2px 12px; border-left: 2px solid rgba(255, 240, 220, 0.22); border-radius: 0 3px 3px 0; }
+  .tstep.you { border-left-color: rgba(244, 236, 222, 0.6); }
+  .tstep.opp { border-left-color: rgba(79, 127, 232, 0.8); }
+  .tstep.sel { background: rgba(227, 176, 75, 0.15); box-shadow: inset 0 0 0 1px rgba(227, 176, 75, 0.55); }
+  .thead { display: flex; gap: 6px; align-items: baseline; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .thead b { color: var(--text); }
+  .tstep.opp .thead b { color: #8fb0ff; }
+  .thead em { font-style: normal; letter-spacing: 0.06em; text-transform: none; }
+  .thead time { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .tstep ul { list-style: none; margin: 3px 0 4px; padding: 0; }
+  .tstep li { position: relative; display: flex; gap: 6px; align-items: baseline; padding: 1px 0 1px 17px; font-size: 12px; color: rgba(255, 240, 220, 0.4); }
+  .tstep li::before { content: ""; position: absolute; left: 0; top: 0; width: 11px; height: 9px; border-left: 1px solid rgba(255, 240, 220, 0.26); border-bottom: 1px solid rgba(255, 240, 220, 0.26); }
+  .tstep li.pick { padding-top: 2px; padding-bottom: 3px; font-size: 14.5px; color: var(--text); }
+  .tstep li.pick::before { height: 11px; border-color: var(--gold); border-width: 2px; }
+  .tstep li em { font-style: normal; font-size: 11px; opacity: 0.85; font-variant-numeric: tabular-nums; }
+  .tstep li u { text-decoration: none; font-size: 10px; letter-spacing: 0.06em; color: var(--gold); }
+  .tstep li u.sub { color: var(--bad); text-transform: uppercase; }
+  .tstep li strong { margin-left: auto; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
+  .pick.ok strong { color: var(--good); }
+  .pick.fail strong { color: var(--bad); }
+  .pick.wait strong { color: var(--gold); }
+  .graph { padding: 6px 12px 2px; border-bottom: 1px solid var(--line); }
+  .graph svg { display: block; }
+  .graph .line { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
+  .graph .fill.you { fill: rgba(244, 236, 222, 0.26); }
+  .graph .fill.opp { fill: rgba(79, 127, 232, 0.4); }
+  .graph .axis { stroke: rgba(255, 240, 220, 0.3); stroke-dasharray: 3 3; }
+  .graph circle { fill: var(--ink); stroke-width: 1.6; }
+  .graph circle.you { stroke: var(--you); }
+  .graph circle.opp { stroke: var(--opp); }
+  .graph circle.you.ok { fill: var(--you); }
+  .graph circle.opp.ok { fill: var(--opp); }
+  .graph circle.sel { stroke: var(--gold); stroke-width: 2.6; }
+  .graph .lab { font: 9px var(--cond); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--dim); }
+  .panelhead { padding: 10px 14px 8px; border-bottom: 1px solid var(--line); }
+  .panelhead h3 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; }
+  .panelhead p { margin: 3px 0 0; font: 12px/1.4 var(--body); color: var(--dim); }
+
+  #treeDrawer { position: absolute; top: 58px; right: 18px; bottom: 18px; width: 376px; max-width: calc(100vw - 36px); display: flex; flex-direction: column; z-index: 2; }
+  #treeDrawer .tree { flex: 1; }
+  body.tree-open #ladder, body.tree-open #log, body.tree-open #viewMenu { display: none; }
+  #paused { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); padding: 6px 16px; font-size: 13px; letter-spacing: 0.3em; background: var(--gold); color: var(--ink); border-radius: 3px; }
+
+  /* End-of-match review */
+  #review { position: fixed; left: 18px; top: 18px; bottom: 18px; width: 410px; max-width: calc(100vw - 36px); display: flex; flex-direction: column; }
+  #review .tree { flex: 1; }
+  #review .tstep { cursor: pointer; }
+  #review .graph circle { cursor: pointer; }
+  #reviewBar { position: fixed; left: calc(50% + 214px); bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 8px; }
+  #reviewBar button { padding: 9px 14px; background: rgba(255, 240, 220, 0.08); border: 1px solid var(--line); border-radius: 3px; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
+  #reviewBar button:hover { border-color: var(--gold); color: var(--gold); }
+  #reviewBar button.main { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 700; }
+  #reviewBar span { min-width: 120px; padding: 0 8px; text-align: center; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+  body.review #hud > *:not(#action) { display: none !important; }
+  body.review #action { left: calc(50% + 214px); bottom: 86px; }
+
+  #flash { position: absolute; top: 11%; left: 50%; transform: translateX(-50%); font-size: 50px; font-weight: 700; letter-spacing: 0.14em; white-space: nowrap; text-shadow: 0 2px 26px rgba(0, 0, 0, 0.75); opacity: 0; pointer-events: none; }
+  #flash.show { animation: flash 1.6s ease-out forwards; }
+  #flash.opp { color: #8fb0ff; }
+  #flash.good { color: var(--good); }
+  @keyframes flash { 0% { opacity: 0; letter-spacing: 0.5em; } 14% { opacity: 1; letter-spacing: 0.14em; } 72% { opacity: 1; } 100% { opacity: 0; } }
+
+  #prompt { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); width: 430px; max-width: calc(100vw - 36px); padding: 13px 16px 16px; border-top: 3px solid var(--bad); text-align: center; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform 0.06s; }
+  #prompt.defend { border-top-color: var(--opp); }
+  #prompt.attack { border-top-color: var(--gold); }
+  #prompt b { display: block; font-size: 25px; letter-spacing: 0.1em; text-transform: uppercase; }
+  #prompt span { font-size: 14px; color: var(--dim); letter-spacing: 0.04em; }
+  #prompt .bar { height: 10px; margin-top: 11px; background: rgba(255, 240, 220, 0.1); border-radius: 5px; overflow: hidden; }
+  #prompt .bar i { display: block; height: 100%; width: 40%; background: var(--bad); border-radius: 5px; box-shadow: 0 0 14px var(--bad); }
+  #prompt.defend .bar i { background: var(--opp); box-shadow: 0 0 14px var(--opp); }
+  #prompt.attack .bar i { background: var(--gold); box-shadow: 0 0 14px var(--gold); }
+  #prompt.safe .bar i { background: var(--good); box-shadow: 0 0 14px var(--good); }
+  #prompt.pulse { transform: translateX(-50%) scale(1.025); }
+
+  /* Title screen: panel on the left, the dojo live behind it */
+  #menu { position: fixed; inset: 0; display: flex; align-items: center; padding: 0 clamp(18px, 5vw, 80px); background: linear-gradient(90deg, rgba(8, 6, 4, 0.82) 0%, rgba(8, 6, 4, 0.5) 34%, rgba(8, 6, 4, 0) 62%); }
+  #menu .panel { width: 430px; max-width: 100%; }
+  #menu .kicker { font-size: 12px; letter-spacing: 0.34em; text-transform: uppercase; color: var(--gold); }
+  #menu h1 { margin: 8px 0 0; font-size: clamp(46px, 6.2vw, 78px); line-height: 0.92; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+  #menu p { margin: 16px 0 0; max-width: 380px; color: #cfc5b6; font: 15px/1.5 var(--body); }
+  label.opt { display: block; margin: 22px 0 8px; font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { flex: 1; min-width: 68px; padding: 9px 8px; background: rgba(18, 14, 11, 0.5); border: 1px solid var(--line); border-radius: 3px; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: border-color 0.15s, background 0.15s; }
+  .seg button:hover { border-color: rgba(227, 176, 75, 0.6); }
+  .seg button.on { border-color: var(--gold); background: rgba(227, 176, 75, 0.2); }
+  .seg button i { display: block; height: 5px; margin-bottom: 6px; border-radius: 1px; }
+  .go { width: 100%; margin-top: 26px; padding: 14px; background: var(--gold); color: var(--ink); border: 0; border-radius: 3px; font-size: 20px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; transition: filter 0.15s, transform 0.08s; }
+  .go:hover { filter: brightness(1.1); }
+  .go:active { transform: translateY(1px); }
+  .go.alt { margin-top: 8px; background: none; color: var(--text); border: 1px solid var(--line); font-size: 14px; }
+  .keys { margin-top: 20px; font: 13px/1.9 var(--body); color: var(--dim); }
+
+  #result { position: fixed; inset: 0; display: grid; place-items: center; padding: 18px; background: radial-gradient(ellipse at center, rgba(8, 6, 4, 0.45), rgba(8, 6, 4, 0.82)); animation: fade 0.5s ease-out; }
+  @keyframes fade { from { opacity: 0; } }
+  #result .card { width: 440px; max-width: 100%; padding: 28px 30px 26px; border-top: 3px solid var(--gold); text-align: center; background: var(--glass-strong); }
+  #result h1 { margin: 0; font-size: 58px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; }
+  #result p { margin: 10px 0 0; color: #cfc5b6; font: 15px/1.5 var(--body); }
+  .final { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; margin-top: 20px; }
+  .final div { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+  .final b { display: block; font-size: 52px; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+  .final span { color: var(--dim); font-size: 22px; }
+
+  #sheet { position: fixed; inset: 0; display: grid; pointer-events: none; }
+  #sheet div { padding: 6px 8px; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 1px 4px #000; border: 1px solid rgba(255,255,255,0.08); }
+
+  @media (max-width: 760px) {
+    #log, #ladder { display: none; }
+    #action { bottom: auto; top: 232px; min-width: 0; width: calc(100vw - 36px); }
+    #action li { white-space: normal; font-size: 12px; }
+    #actions { width: calc(100vw - 36px); }
+    #prompt { bottom: auto; top: 186px; }
+    #toolbar { top: 122px; }
+    .row { grid-template-columns: 6px 112px 28px 48px; }
+    #menu { background: rgba(8, 6, 4, 0.72); }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="scoreboard" class="glass">
+    <div class="rows">
+      <div class="row you">
+        <span class="chip"></span>
+        <div class="who"><div class="name" id="n0">You</div><div class="belt" id="b0">White gi · blue belt</div></div>
+        <span class="adv" id="a0" title="Advantages">0</span>
+        <span class="pts" id="p0">0</span>
+        <div class="stam" title="Stamina"><i id="s0"></i></div>
+      </div>
+      <div class="row opp">
+        <span class="chip"></span>
+        <div class="who"><div class="name" id="n1">Opponent</div><div class="belt" id="b1">White belt</div></div>
+        <span class="adv" id="a1" title="Advantages">0</span>
+        <span class="pts" id="p1">0</span>
+        <div class="stam" title="Stamina"><i id="s1"></i></div>
+      </div>
+    </div>
+    <div id="clock">5:00</div>
+  </div>
+
+  <div id="position" class="glass"><b id="posLabel">Standing</b><span id="posDetail">Neutral</span></div>
+
+  <div id="toolbar">
+    <button id="btnSwitch" class="glass hidden">Switch roles</button>
+    <button id="btnStand" class="glass hidden">Reset standing</button>
+    <button id="btnTree" class="glass" title="Match tree (T)">Tree</button>
+    <button id="btnPause" class="glass" title="Pause (P)">Pause</button>
+    <button id="btnView" class="glass">View</button>
+    <button id="btnSound" class="glass">Sound on</button>
+    <button id="btnMenu" class="glass">Menu</button>
+  </div>
+
+  <div id="viewMenu" class="glass hidden">
+    <label><span>Name tags<small>YOU and OPPONENT over the fighters</small></span><input type="checkbox" data-opt="tags" /></label>
+    <label><span>Floor rings<small>Coloured ring under each fighter</small></span><input type="checkbox" data-opt="rings" /></label>
+    <label><span>Step captions<small>Who is doing what, step by step</small></span><input type="checkbox" data-opt="steps" /></label>
+    <label><span>Opponent's options<small>What they can do from here</small></span><input type="checkbox" data-opt="threats" /></label>
+    <label><span>Study speed<small>Play techniques at half speed</small></span><input type="checkbox" data-opt="slow" /></label>
+  </div>
+
+  <div id="ladder" class="glass">
+    <h4>Position</h4>
+    <div id="ladderSub">Submission</div>
+    <div id="threats"><h4>Opponent can</h4><div id="threatList"></div></div>
+  </div>
+
+  <div id="treeDrawer" class="glass hidden">
+    <div class="panelhead"><h3>Match tree</h3><p id="treeNote">Every decision so far, with the options that were on the table.</p></div>
+    <div class="graph" id="treeGraph"></div>
+    <div class="tree" id="treeList"></div>
+  </div>
+  <div id="paused" class="hidden">PAUSED</div>
+
+  <div id="action" class="glass hidden">
+    <div class="who"><b id="actWho">YOU</b><span id="actName"></span><em id="actState"></em></div>
+    <ol id="actSteps"></ol>
+  </div>
+
+  <div id="actions" class="glass"></div>
+  <div id="log"></div>
+  <div id="flash"></div>
+  <div id="prompt" class="glass hidden"><b id="promptTitle"></b><span id="promptText"></span><div class="bar"><i id="promptBar"></i></div></div>
+</div>
+
+<div id="tags" class="hidden">
+  <div class="tag you" id="tag0"><b>YOU</b><span></span><i></i></div>
+  <div class="tag opp" id="tag1"><b>OPPONENT</b><span></span><i></i></div>
+</div>
+
+<div id="menu" class="hidden">
+  <div class="panel">
+    <div class="kicker">柔術 &nbsp;·&nbsp; the gentle art</div>
+    <h1>Jiu-Jitsu Simulator</h1>
+    <p>Work the positional ladder: take it to the mat, pass, mount, take the back, finish. Points decide it if nobody taps.</p>
+    <label class="opt">Mode</label>
+    <div class="seg" id="optMode">
+      <button data-v="spar" class="on">Spar</button>
+      <button data-v="drill">Drill</button>
+    </div>
+    <label class="opt">Opponent</label>
+    <div class="seg" id="optBelt">
+      <button data-v="white" class="on"><i style="background:#e9e6dc"></i>White</button>
+      <button data-v="blue"><i style="background:#2a55c4"></i>Blue</button>
+      <button data-v="purple"><i style="background:#7a3fb5"></i>Purple</button>
+      <button data-v="brown"><i style="background:#7a4a25"></i>Brown</button>
+      <button data-v="black"><i style="background:#000;outline:1px solid #666"></i>Black</button>
+    </div>
+    <label class="opt">Match length</label>
+    <div class="seg" id="optTime">
+      <button data-v="120">2:00</button>
+      <button data-v="300" class="on">5:00</button>
+    </div>
+    <button class="go" id="btnStart">Slap and bump</button>
+    <div class="keys">
+      <kbd>1</kbd>–<kbd>9</kbd> technique &nbsp; <kbd>R</kbd> breathe and base &nbsp; <kbd>Space</kbd> defend, squeeze, escape<br />
+      <kbd>T</kbd> match tree &nbsp; <kbd>P</kbd> pause<br />
+      Drag to orbit, scroll to zoom. You are the fighter in the white gi with the red headband.
+    </div>
+  </div>
+</div>
+
+<div id="result" class="hidden">
+  <div class="card glass">
+    <h1 id="resTitle">Win</h1>
+    <p id="resDetail"></p>
+    <div class="final">
+      <div><b id="resYou">0</b>You</div>
+      <span>–</span>
+      <div><b id="resOpp">0</b>Opponent</div>
+    </div>
+    <button class="go" id="btnReview">Review the match</button>
+    <button class="go alt" id="btnRematch">Rematch</button>
+    <button class="go alt" id="btnResMenu">Change setup</button>
+  </div>
+</div>
+
+<div id="review" class="glass hidden">
+  <div class="panelhead"><h3>Match review</h3><p id="revSummary"></p></div>
+  <div class="graph" id="revGraph"></div>
+  <div class="tree" id="revTree"></div>
+</div>
+<div id="reviewBar" class="glass hidden">
+  <button id="revPrev">◀ Prev</button>
+  <button id="revPlay" class="main">Replay</button>
+  <button id="revNext">Next ▶</button>
+  <span id="revStep"></span>
+  <button id="revDone">Done</button>
+</div>
+
+<div id="sheet" class="hidden"></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
