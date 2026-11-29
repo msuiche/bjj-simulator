@@ -1,6 +1,6 @@
 import { Rig, BELTS } from './fighter.js';
 import { rigFor, POSES } from './poses.js';
-import { TECHS, SUBS, GUARDS, DOMINANT, PASSED, REST } from './techniques.js';
+import { TECHS, SUBS, GUARDS, DOMINANT, PASSED, BOTTOM_HELD, REST } from './techniques.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // A hold that is neither finished nor escaped in this long burns out the
@@ -12,12 +12,12 @@ const OPP = 1;
 // How dominant each position is for whoever holds it, and which submissions
 // are attacked from the bottom slot of their pose.
 const VALUE = {
-  standing: 0, openGuard: 0.3, butterflyGuard: 0.3, closedGuard: 0.4, halfGuard: 1, turtle: 1.5, sideControl: 2,
+  standing: 0, openGuard: 0.3, butterflyGuard: 0.3, closedGuard: 0.4, octopusGuard: 0.6, kimuraGrip: 0.9, halfGuard: 1, turtle: 1.5, sideControl: 2,
   northSouth: 2.2, kneeOnBelly: 2.5, mount: 3, backControl: 4,
   armbar: 5, americana: 5, kimura: 5, rnc: 5, triangle: 5, guillotine: 5,
-  armTriangle: 5, bowAndArrow: 5, collarChoke: 5, ankleLock: 5, omoplata: 5, nsChoke: 5,
+  armTriangle: 5, bowAndArrow: 5, collarChoke: 5, ankleLock: 5, omoplata: 5, nsChoke: 5, kimuraGuard: 5,
 };
-const BOTTOM_ATTACK = ['triangle', 'guillotine', 'omoplata'];
+const BOTTOM_ATTACK = ['triangle', 'guillotine', 'omoplata', 'kimuraGuard', ...BOTTOM_HELD];
 
 // How the opponent likes to fight: a multiplier on how much they value each kind of technique.
 export const STYLES = {
@@ -36,6 +36,7 @@ export function posInfo(pos) {
   const you = holder === PLAYER;
   let detail;
   if (sub) detail = you ? 'You are attacking' : 'You are caught';
+  else if (BOTTOM_HELD.includes(pos.id)) detail = you ? 'You are attacking from guard' : 'Opponent is attacking from guard';
   else if (pos.id === 'backControl') detail = you ? 'You have the back' : 'Opponent has your back';
   else if (GUARDS.includes(pos.id)) detail = you ? 'You are on top' : 'You are playing guard';
   else detail = you ? 'You are on top' : 'You are underneath';
@@ -69,8 +70,12 @@ export class Game {
     return { name, belt, skill: BELTS[belt].skill, stamina: 100, points: 0, adv: 0, braced: false, flags: {} };
   }
 
-  start({ mode = 'spar', belt = 'white', duration = 300, style = 'balanced' } = {}) {
+  start({ mode = 'spar', belt = 'white', duration = 300, style = 'balanced', turns = 30 } = {}) {
     this.mode = mode;
+    this.turn = PLAYER;
+    this.turnNo = 1;
+    this.turnsTotal = turns;
+    this.acting = null;
     this.style = STYLES[style] ? style : 'balanced';
     this.duration = duration;
     this.time = duration;
@@ -102,7 +107,7 @@ export class Game {
     this.phase = 'idle';
     this.landFx = null;
     this.fx.length = 0;
-    this.log(mode === 'drill' ? 'Drill mode: every technique lands. Explore the positions.' : 'Combate!', 'sys');
+    this.log(mode === 'drill' ? 'Drill mode: every technique lands. Explore the positions.' : mode === 'turns' ? 'Turn by turn. Take your time: you move first.' : 'Combate!', 'sys');
   }
 
   // Attract mode behind the menu: the two fighters flow-roll on their own.
@@ -174,8 +179,13 @@ export class Game {
     return out;
   }
 
+  // Real matches (timed or turn by turn) have odds, stamina and a score; drills and demos do not.
+  get live() {
+    return this.mode === 'spar' || this.mode === 'turns';
+  }
+
   chance(fid, tech) {
-    if (this.mode !== 'spar') return 1;
+    if (!this.live) return 1;
     const A = this.side[fid];
     const D = this.side[1 - fid];
     let p = tech.base + (0.22 * (A.stamina - D.stamina)) / 100 + 0.3 * (A.skill - D.skill);
@@ -185,7 +195,9 @@ export class Game {
   }
 
   canAct(fid) {
-    return this.phase === 'idle' && (fid !== PLAYER || this.idleT > 0.05);
+    if (this.phase !== 'idle') return false;
+    if (this.mode === 'turns') return this.turn === fid && this.idleT > 0.05;
+    return fid !== PLAYER || this.idleT > 0.05;
   }
 
   positionText() {
@@ -197,10 +209,11 @@ export class Game {
   // Add a step to the history. Used to draw the decision tree and to replay
   // the match afterwards.
   record(e) {
-    if (this.mode !== 'spar' && this.mode !== 'drill') return null;
+    if (!this.live && this.mode !== 'drill') return null;
     const entry = {
       n: this.history.length + 1,
       clock: this.mode === 'spar' ? this.time : null,
+      turn: this.mode === 'turns' ? this.turnNo : null,
       from: { ...this.pos },
       to: null,
       adv: posInfo(this.pos).adv,
@@ -212,7 +225,7 @@ export class Game {
   }
 
   optionsFor(fid) {
-    const spar = this.mode === 'spar';
+    const spar = this.live;
     return this.available(fid).map((t) => ({
       id: t.id,
       name: t.name,
@@ -243,22 +256,26 @@ export class Game {
     const tech = this.available(fid).find((t) => t.id === techId);
     if (!tech) return false;
     const S = this.side[fid];
-    if (this.mode === 'spar' && S.stamina < tech.cost) return false;
+    if (this.live && S.stamina < tech.cost) return false;
     const p = this.chance(fid, tech);
     this.entry = this.record({
       type: 'tech', fid, techId: tech.id, name: tech.name, kind: tech.kind, pending: true,
-      chance: this.mode === 'spar' ? p : null, options: this.optionsFor(fid),
+      chance: this.live ? p : null, options: this.optionsFor(fid),
     });
-    if (this.mode === 'spar') S.stamina -= tech.cost;
+    if (this.live) S.stamina -= tech.cost;
+    this.acting = fid;
     const newTop = tech.ends === 'top' ? fid : 1 - fid;
-    const sign = this.pickSign(tech.to, newTop);
+    // most techniques end facing whichever way needs least turning; a few are authored to keep facing
+    const sign = tech.keepFacing ? this.pos.sign : this.pickSign(tech.to, newTop);
     const aiAttack = fid === OPP && this.mode === 'spar';
     const dur = aiAttack ? 1.05 - 0.3 * S.skill : 0.5;
     const keys = this.buildKeys(fid, tech, newTop, sign);
     // Set-up: lean into the first key pose without committing to it
     const lean = keys.length > 1 ? 0.42 : 0.28;
     for (let i = 0; i < 2; i++) this.f[i].setTarget(Rig.lerp(this.f[i].cur, keys[0].rigs[i], lean, new Rig()), dur);
-    this.w = { fid, tech, newTop, sign, t: 0, dur, defended: false, p, keys };
+    // turn by turn: the opponent's attack waits for you to decide whether to defend it
+    const react = this.mode === 'turns' && fid === OPP;
+    this.w = { fid, tech, newTop, sign, t: 0, dur: react ? 0.9 : dur, defended: false, p, keys, react };
     this.action = { fid, name: tech.name, kind: tech.kind, steps: tech.say, step: 0, state: 'go' };
     this.phase = 'windup';
     this.emit('attempt', { fid });
@@ -307,13 +324,57 @@ export class Game {
     this.entry = null;
     this.record({ type: 'rest', fid, name: 'Breathe and Base', kind: 'rest', success: true, options: this.optionsFor(fid) });
     this.w = { fid, t: 0, dur: 0.9 };
+    this.acting = fid;
     this.phase = 'rest';
     this.log(`${fid === PLAYER ? 'You settle' : 'Opponent settles'} and recover.`, fid === PLAYER ? 'you' : 'opp');
     return true;
   }
 
   // Space bar / tap: defend an incoming attack, or fight in a submission.
+  // Turn by turn: answer the opponent's attack, defending it or not.
+  react(defend) {
+    if (this.phase !== 'windup' || !this.w.react) return false;
+    this.w.react = false;
+    if (defend) {
+      this.w.defended = true;
+      this.side[PLAYER].stamina = Math.max(0, this.side[PLAYER].stamina - 3);
+    }
+    this.emit('press');
+    return true;
+  }
+
+  // Turn by turn: one round of a submission fight. Both fighters pick how hard to go.
+  subChoose(effort) {
+    const s = this.sub;
+    if (this.phase !== 'sub' || this.mode !== 'turns' || !s) return false;
+    const EFFORT = { explode: [26, 10], steady: [15, 4] };
+    const P = this.side[PLAYER];
+    const O = this.side[OPP];
+    const mine = EFFORT[effort] ? effort : 'steady';
+    const theirs = O.stamina > 30 && this.rng() < 0.4 + 0.3 * O.skill ? 'explode' : 'steady';
+    const power = (S, e) => EFFORT[e][0] * (0.55 + (0.45 * S.stamina) / 100) * (0.8 + 0.4 * S.skill);
+    const mineP = power(P, mine);
+    const theirP = power(O, theirs);
+    P.stamina = Math.max(0, P.stamina - EFFORT[mine][1]);
+    O.stamina = Math.max(0, O.stamina - EFFORT[theirs][1]);
+    // the fighter holding the lock has a small edge every round
+    const swing = (s.fid === PLAYER ? mineP - theirP : theirP - mineP) + 6 + (this.rng() - 0.5) * 10;
+    s.meter = clamp(s.meter + swing, -1, 101);
+    s.last = { mine, theirs, swing };
+    s.round++;
+    s.pulse = 1;
+    this.emit('press');
+    if (s.meter >= 100) this.tap();
+    else if (s.meter <= 0) this.escapeSub();
+    else if (s.round > s.rounds) {
+      s.t = SUB_LIMIT;
+      this.escapeSub();
+    }
+    return true;
+  }
+
   press() {
+    if (this.phase === 'windup' && this.w.react) return this.react(true);
     if (this.phase === 'windup' && this.w.fid === OPP && !this.w.defended && this.mode === 'spar') {
       this.w.defended = true;
       this.emit('press');
@@ -338,7 +399,7 @@ export class Game {
     const def = 1 - fid;
     let p = this.w.p;
     if (this.w.defended) p -= 0.22;
-    const ok = this.mode === 'review' ? this.w.forced : this.mode !== 'spar' || this.rng() < clamp(p, 0.03, 0.97);
+    const ok = this.mode === 'review' ? this.w.forced : !this.live || this.rng() < clamp(p, 0.03, 0.97);
     const entry = this.entry;
     if (entry) {
       entry.pending = false;
@@ -391,12 +452,12 @@ export class Game {
 
     let total = 0;
     for (const [, n] of pts) total += n;
-    if (total && this.mode === 'spar') {
+    if (total && this.live) {
       this.side[fid].points += total;
       this.emit('points', { fid, total });
     }
     if (entry) {
-      entry.points = this.mode === 'spar' ? total : 0;
+      entry.points = this.live ? total : 0;
       entry.score = [this.side[0].points, this.side[1].points];
     }
     if (this.action) this.action.result = total && this.mode !== 'drill' ? `${pts.map(([l]) => l).join(' + ')} +${total}` : `Landed: ${POSES[tech.to].label}`;
@@ -428,7 +489,7 @@ export class Game {
       this.toIdle();
       return;
     }
-    this.sub = { fid, tech, prev, meter: 40, t: 0, pulse: 0 };
+    this.sub = { fid, tech, prev, meter: 40, t: 0, pulse: 0, round: 1, rounds: 5, last: null };
     this.phase = 'sub';
   }
 
@@ -438,6 +499,7 @@ export class Game {
     const D = this.side[1 - s.fid];
     s.t += dt;
     s.pulse = Math.max(0, s.pulse - dt * 5);
+    if (this.mode === 'turns') return; // decided round by round in subChoose()
     if (this.mode !== 'spar') {
       s.meter += 26 * dt;
     } else if (s.fid === PLAYER) {
@@ -457,8 +519,8 @@ export class Game {
     s.meter = 100;
     this.f[def].tapping = true;
     this.record({ type: 'subEnd', fid: s.fid, name: s.tech.name, result: 'tap', adv: s.fid === PLAYER ? 6 : -6 });
-    this.emit('tap', { fid: s.fid, spar: this.mode === 'spar' });
-    if (this.mode !== 'spar') {
+    this.emit('tap', { fid: s.fid, spar: this.live });
+    if (!this.live) {
       this.log(`Tap. ${s.tech.name} finished.`, 'sys');
       this.setFlash('TAP', 'you');
       this.phase = 'hold';
@@ -697,7 +759,7 @@ export class Game {
         for (let i = 0; i < 2; i++) this.side[i].stamina = Math.min(100, this.side[i].stamina + this.regen(i) * dt);
       }
     }
-    for (let i = 0; i < 2; i++) this.f[i].fatigue = spar ? 1 - this.side[i].stamina / 100 : 0.12;
+    for (let i = 0; i < 2; i++) this.f[i].fatigue = this.live ? 1 - this.side[i].stamina / 100 : 0.12;
     for (let i = 0; i < 2; i++) {
       const f = this.f[i];
       if (f.tapping || (this.phase === 'sub' && this.sub && this.sub.fid !== i)) f.mood = 'strain';
@@ -717,10 +779,16 @@ export class Game {
       case 'idle':
         this.idleT += dt;
         if (spar && this.aiT <= 0 && this.idleT > 0.35) this.aiAct();
+        else if (this.mode === 'turns' && this.turn === OPP && this.idleT > 1.0) this.aiAct();
         else if (this.mode === 'demo' && this.idleT > 1.3) this.demoAct();
         break;
       case 'windup':
         struggle = 0.8;
+        if (this.w.react) {
+          // hold the set-up until the player answers
+          this.w.t = Math.min(this.w.t + dt, this.w.dur * 0.7);
+          break;
+        }
         this.w.t += dt;
         if (this.w.t >= this.w.dur) this.resolve();
         break;
@@ -779,6 +847,19 @@ export class Game {
     this.phase = 'idle';
     this.idleT = 0;
     this.w = null;
+    if (this.mode === 'turns' && this.acting !== null) this.endTurn();
+    this.acting = null;
+  }
+
+  // Turn by turn: hand over to the other fighter, recover a little, count down the match.
+  endTurn() {
+    this.turn = 1 - this.acting;
+    this.turnNo++;
+    for (let i = 0; i < 2; i++) {
+      const pinned = DOMINANT.includes(this.pos.id) && this.roleOf(i) === 'bottom';
+      this.side[i].stamina = Math.min(100, this.side[i].stamina + (pinned ? 4 : 8));
+    }
+    if (this.turnNo > this.turnsTotal) this.finishOnTime();
   }
 }
 

@@ -37,13 +37,13 @@ function stepHtml(e, i, selected) {
     const tapText = e.fid === PLAYER ? 'Opponent taps: you win' : 'You tap';
     const outText = e.result === 'timeout' ? 'Grip burns out, they slip free' : e.fid === PLAYER ? 'Opponent escapes' : 'You escape';
     return `<div class="tstep ${who} sub${selected ? ' sel' : ''}" data-i="${i}">
-      <div class="thead"><b>${esc(e.name)}</b><em>the finish</em><time>${clock(e.clock)}</time></div>
+      <div class="thead"><b>${esc(e.name)}</b><em>the finish</em><time>${e.turn ? `turn ${e.turn}` : clock(e.clock)}</time></div>
       <ul><li class="${tap ? `pick ${e.fid === PLAYER ? 'ok' : 'fail'}` : ''}"><span>Tap</span>${tap ? `<strong>${tapText}</strong>` : ''}</li>
       <li class="${tap ? '' : `pick ${e.fid === PLAYER ? 'fail' : 'ok'}`}"><span>Escape</span>${tap ? '' : `<strong>${outText}</strong>`}</li></ul></div>`;
   }
   if (e.type === 'rest') {
     // resting is not much of a fork in the road: one line is enough
-    return `<div class="tstep ${who} rest${selected ? ' sel' : ''}" data-i="${i}"><div class="thead"><b>${name}</b><em>${e.fid === PLAYER ? 'breathe and base' : 'breathes and bases'}</em><time>${clock(e.clock)}</time></div></div>`;
+    return `<div class="tstep ${who} rest${selected ? ' sel' : ''}" data-i="${i}"><div class="thead"><b>${name}</b><em>${e.fid === PLAYER ? 'breathe and base' : 'breathes and bases'}</em><time>${e.turn ? `turn ${e.turn}` : clock(e.clock)}</time></div></div>`;
   }
   const [cls, text] = outcome(e);
   const rows = [];
@@ -55,7 +55,7 @@ function stepHtml(e, i, selected) {
     rows.push(`<li class="${pick ? `pick ${cls}` : ''}"><span>${esc(o.name)}</span>${tag}${pct}${pick ? `<strong>${cls === 'ok' ? '✓' : cls === 'fail' ? '✗' : '…'} ${text}</strong>` : ''}</li>`);
   }
   return `<div class="tstep ${who}${selected ? ' sel' : ''}" data-i="${i}">
-    <div class="thead"><b>${name}</b><em>${e.fid === PLAYER ? 'choose' : 'chooses'}</em><time>${clock(e.clock)}</time></div>
+    <div class="thead"><b>${name}</b><em>${e.fid === PLAYER ? 'choose' : 'chooses'}</em><time>${e.turn ? `turn ${e.turn}` : clock(e.clock)}</time></div>
     <ul>${rows.join('')}</ul></div>`;
 }
 

@@ -214,6 +214,39 @@
   body.review #hud > *:not(#action) { display: none !important; }
   body.review #action { left: calc(50% + 214px); bottom: 86px; }
 
+  /* Turn by turn */
+  #turn { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); padding: 6px 18px; font-size: 14px; font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase; border-radius: 3px; background: var(--you); color: var(--ink); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4); }
+  #turn.opp { background: var(--opp); color: #fff; }
+  #clock small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.2em; line-height: 1.2; }
+  #clock:has(small) { font-size: 30px; line-height: 1; padding-top: 6px; padding-bottom: 6px; }
+  .tech.hi:not(:disabled) { background: rgba(227, 176, 75, 0.2); box-shadow: inset 3px 0 0 var(--gold); }
+  #promptBtns { display: flex; gap: 8px; margin-top: 10px; }
+  #promptBtns:empty { display: none; }
+  #promptBtns button { flex: 1; padding: 9px 8px; background: rgba(255, 240, 220, 0.1); border: 1px solid var(--line); border-radius: 3px; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+  #promptBtns button:hover { border-color: var(--gold); background: rgba(227, 176, 75, 0.2); }
+  #promptBtns small { color: var(--dim); letter-spacing: 0.04em; text-transform: none; margin-left: 4px; }
+
+  /* What the highlighted technique does */
+  #techInfo { position: absolute; left: 370px; bottom: 104px; width: 290px; padding: 11px 14px 12px; border-left: 3px solid var(--gold); }
+  #techInfo h5, .ltech h5 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: 0.04em; }
+  #techInfo h5 span, .ltech h5 span { float: right; margin-top: 4px; font-size: 10px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+  #techInfo ol, .ltech ol { margin: 7px 0 6px; padding-left: 20px; font: 13px/1.5 var(--body); color: var(--text); }
+  #techInfo p, .ltech p { margin: 0; font: 12.5px/1.45 var(--body); color: #cfc5b6; }
+
+  /* Learn panel */
+  #learn { position: absolute; top: 58px; right: 18px; bottom: 18px; width: 400px; max-width: calc(100vw - 36px); display: flex; flex-direction: column; z-index: 2; }
+  #learnBody { flex: 1; overflow-y: auto; padding: 12px 14px 16px; scrollbar-width: thin; scrollbar-color: rgba(255, 240, 220, 0.25) transparent; }
+  #learnBody h4 { margin: 0; font-size: 22px; letter-spacing: 0.06em; text-transform: uppercase; }
+  #learnBody h4 span { display: block; font-size: 12px; font-weight: 400; letter-spacing: 0.08em; color: var(--gold); }
+  #learnBody .about { margin: 8px 0 10px; font: 13.5px/1.55 var(--body); color: #ddd3c4; }
+  #learnBody > a { display: block; padding: 9px 12px; border: 1px solid var(--line); border-left: 3px solid var(--bad); border-radius: 3px; background: rgba(255, 240, 220, 0.06); color: var(--text); text-decoration: none; font: 13.5px/1.35 var(--body); }
+  #learnBody > a:hover { border-color: var(--gold); border-left-color: var(--bad); }
+  #learnBody > a small { display: block; margin-top: 2px; color: var(--dim); font-size: 11.5px; }
+  #learnBody h6 { margin: 16px 0 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
+  .ltech { padding: 10px 0 9px; border-top: 1px solid var(--line); }
+  .ltech a { color: var(--gold); margin-left: 4px; }
+  body.tree-open #learn { display: none; }
+
   #flash { position: absolute; top: 11%; left: 50%; transform: translateX(-50%); font-size: 50px; font-weight: 700; letter-spacing: 0.14em; white-space: nowrap; text-shadow: 0 2px 26px rgba(0, 0, 0, 0.75); opacity: 0; pointer-events: none; }
   #flash.show { animation: flash 1.6s ease-out forwards; }
   #flash.opp { color: #8fb0ff; }
@@ -264,7 +297,7 @@
   #sheet div { padding: 6px 8px; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 1px 4px #000; border: 1px solid rgba(255,255,255,0.08); }
 
   @media (max-width: 760px) {
-    #log, #ladder { display: none; }
+    #log, #ladder, #techInfo { display: none; }
     #action { bottom: auto; top: 232px; min-width: 0; width: calc(100vw - 36px); }
     #action li { white-space: normal; font-size: 12px; }
     #actions { width: calc(100vw - 36px); }
@@ -305,6 +338,7 @@
     <select id="jumpPos" class="glass hidden" title="Jump to a position"><option value="">Go to position…</option></select>
     <button id="btnSwitch" class="glass hidden">Switch roles</button>
     <button id="btnStand" class="glass hidden">Reset standing</button>
+    <button id="btnLearn" class="glass" title="Learn this position (L)">Learn</button>
     <button id="btnTree" class="glass" title="Match tree (T)">Tree</button>
     <button id="btnPause" class="glass" title="Pause (P)">Pause</button>
     <button id="btnView" class="glass">View</button>
@@ -334,6 +368,12 @@
     <div class="tree" id="treeList"></div>
   </div>
   <div id="paused" class="hidden">PAUSED</div>
+  <div id="turn" class="hidden"></div>
+  <div id="techInfo" class="glass hidden"></div>
+  <div id="learn" class="glass hidden">
+    <div class="panelhead"><h3>Learn</h3><p>What this position is, what you can do from it, and where to watch it taught.</p></div>
+    <div id="learnBody"></div>
+  </div>
 
   <div id="action" class="glass hidden">
     <div class="who"><b id="actWho">YOU</b><span id="actName"></span><em id="actState"></em></div>
@@ -343,7 +383,7 @@
   <div id="actions" class="glass"></div>
   <div id="log"></div>
   <div id="flash"></div>
-  <div id="prompt" class="glass hidden"><b id="promptTitle"></b><span id="promptText"></span><div class="bar"><i id="promptBar"></i></div></div>
+  <div id="prompt" class="glass hidden"><b id="promptTitle"></b><span id="promptText"></span><div class="bar"><i id="promptBar"></i></div><div id="promptBtns"></div></div>
 </div>
 
 <div id="tags" class="hidden">
@@ -359,6 +399,7 @@
     <label class="opt">Mode</label>
     <div class="seg" id="optMode">
       <button data-v="spar" class="on">Spar</button>
+      <button data-v="turns">Turn by turn</button>
       <button data-v="drill">Drill</button>
     </div>
     <label class="opt">Opponent</label>
@@ -384,7 +425,7 @@
     <button class="go" id="btnStart">Slap and bump</button>
     <div class="keys">
       <kbd>1</kbd>–<kbd>9</kbd> technique &nbsp; <kbd>R</kbd> breathe and base &nbsp; <kbd>Space</kbd> defend, squeeze, escape<br />
-      <kbd>T</kbd> match tree &nbsp; <kbd>P</kbd> pause<br />
+      <kbd>T</kbd> match tree &nbsp; <kbd>L</kbd> learn &nbsp; <kbd>P</kbd> pause &nbsp; <kbd>↑</kbd><kbd>↓</kbd><kbd>Enter</kbd> menu<br />
       Drag to orbit, scroll to zoom. You are the fighter in the white gi with the red headband.
     </div>
   </div>

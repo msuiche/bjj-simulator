@@ -1,6 +1,8 @@
 import { BELTS } from './fighter.js';
 import { PLAYER, OPP, REST, SUB_LIMIT } from './game.js';
 import { treeHtml, graphSvg } from './tree.js';
+import { POSES } from './poses.js';
+import { VIDEOS, searchUrl } from './videos.js';
 
 const $ = (id) => document.getElementById(id);
 const KIND_LABEL = {
@@ -17,6 +19,8 @@ const LADDER = [
   ['sideControl', 'Side control'],
   ['turtle', 'Turtle'],
   ['halfGuard', 'Half guard'],
+  ['kimuraGrip', 'Kimura grip'],
+  ['octopusGuard', 'Octopus guard'],
   ['butterflyGuard', 'Butterfly guard'],
   ['openGuard', 'Open guard'],
   ['closedGuard', 'Closed guard'],
@@ -25,7 +29,7 @@ const LADDER = [
 const SUB_BASE = {
   rnc: 'backControl', bowAndArrow: 'backControl', armbar: 'mount', americana: 'mount', collarChoke: 'mount',
   kimura: 'sideControl', armTriangle: 'sideControl', nsChoke: 'northSouth', ankleLock: 'openGuard',
-  triangle: 'closedGuard', guillotine: 'closedGuard', omoplata: 'closedGuard',
+  triangle: 'closedGuard', guillotine: 'closedGuard', omoplata: 'closedGuard', kimuraGuard: 'kimuraGrip',
 };
 
 export class UI {
@@ -93,6 +97,20 @@ export class UI {
     $('btnRematch').onclick = () => this.startMatch();
     $('btnReview').onclick = () => this.enterReview();
     $('btnTree').onclick = () => this.toggleTree();
+    $('btnLearn').onclick = () => this.toggleLearn();
+    this.learnOpen = false;
+    this.learnSig = '';
+    this.hi = 0;
+    this.infoSig = '';
+    this.promptSig = '';
+    $('promptBtns').addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      e.stopPropagation();
+      e.preventDefault();
+      if (b.dataset.react) game.react(b.dataset.react === 'defend');
+      if (b.dataset.effort) game.subChoose(b.dataset.effort);
+    });
     $('btnPause').onclick = () => this.setPaused(!game.paused);
     $('revPrev').onclick = () => this.reviewSelect(this.sel - 1);
     $('revNext').onclick = () => this.reviewSelect(this.sel + 1);
@@ -145,12 +163,40 @@ export class UI {
         e.preventDefault();
         return;
       }
+      if (game.mode === 'turns' && !e.repeat) {
+        // turn by turn: answer an attack, or pick an effort in a submission
+        if (game.phase === 'windup' && game.w && game.w.react) {
+          if (e.code === 'Space') game.react(true);
+          else if (e.code === 'Enter') game.react(false);
+          else return;
+          e.preventDefault();
+          return;
+        }
+        if (game.phase === 'sub' && (e.key === '1' || e.key === '2')) {
+          game.subChoose(e.key === '1' ? 'explode' : 'steady');
+          return;
+        }
+      }
+      if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
+        const n = this.techButtons.length + (this.restButton ? 1 : 0);
+        if (n && game.mode !== 'demo') {
+          this.hi = (this.hi + (e.code === 'ArrowDown' ? 1 : n - 1)) % n;
+          e.preventDefault();
+        }
+        return;
+      }
+      if (e.code === 'Enter' && $('menu').classList.contains('hidden') && game.mode !== 'demo' && !e.repeat) {
+        const b = this.techButtons[this.hi] || this.restButton;
+        if (b) game.attempt(PLAYER, b.tech.id);
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         if (!e.repeat) game.press();
         return;
       }
       if (!e.repeat && game.mode !== 'demo' && $('menu').classList.contains('hidden')) {
+        if (e.key === 'l' || e.key === 'L') return this.toggleLearn();
         if (e.key === 't' || e.key === 'T') return this.toggleTree();
         if (e.key === 'p' || e.key === 'P' || e.code === 'Escape') return this.setPaused(!game.paused);
       }
@@ -177,6 +223,9 @@ export class UI {
       this.opts[key] = cast(b.dataset.v);
       if (key === 'mode') {
         $('optTime').style.opacity = this.opts.mode === 'drill' ? 0.35 : 1;
+        const turns = this.opts.mode === 'turns';
+        $('optTime').children[0].textContent = turns ? '16 turns' : '2:00';
+        $('optTime').children[1].textContent = turns ? '30 turns' : '5:00';
         $('optStyle').style.opacity = this.opts.mode === 'drill' ? 0.35 : 1;
       }
     });
@@ -226,16 +275,62 @@ export class UI {
     document.body.classList.toggle('tree-open', open);
     $('btnTree').textContent = open ? 'Close tree' : 'Tree';
     this.treeSig = '';
-    if (g.mode === 'spar') {
+    if (open && this.learnOpen) this.toggleLearn(false);
+    if (g.live) {
       // reading the tree should not cost you the match
       g.paused = open && g.phase !== 'over';
-      $('paused').classList.toggle('hidden', !g.paused);
+      $('paused').classList.toggle('hidden', !g.paused || g.mode === 'turns');
       $('btnPause').textContent = g.paused ? 'Resume' : 'Pause';
       $('treeNote').textContent = 'The match is paused while the tree is open.';
     } else {
       $('treeNote').textContent = 'Every decision so far, with the options that were on the table.';
     }
     if (open) this.refreshTree();
+  }
+
+  // ----- learn panel: what this position is, what you can do from it, and where to watch it taught -----
+
+  toggleLearn(open = !this.learnOpen) {
+    const g = this.game;
+    if (open && this.treeOpen) this.toggleTree(false);
+    this.learnOpen = open;
+    $('learn').classList.toggle('hidden', !open);
+    $('btnLearn').textContent = open ? 'Close' : 'Learn';
+    this.learnSig = '';
+    if (g.live) {
+      g.paused = open && g.phase !== 'over';
+      $('paused').classList.toggle('hidden', !g.paused || g.mode === 'turns');
+      $('btnPause').textContent = g.paused ? 'Resume' : 'Pause';
+    }
+    if (open) this.refreshLearn();
+  }
+
+  refreshLearn() {
+    if (!this.learnOpen) return;
+    const g = this.game;
+    const sig = `${g.pos.id}|${g.pos.topId}`;
+    if (sig === this.learnSig) return;
+    this.learnSig = sig;
+    const P = POSES[g.pos.id];
+    const info = g.positionText();
+    const link = (v, fallback) =>
+      v
+        ? `<a href="${v.url}" target="_blank" rel="noopener"><b>Watch:</b> ${v.title}<small>${v.channel} on YouTube</small></a>`
+        : `<a href="${searchUrl(fallback)}" target="_blank" rel="noopener"><b>Find videos:</b> ${fallback}<small>YouTube search</small></a>`;
+    const techs = g.available(PLAYER);
+    const rows = techs
+      .map(
+        (t) => `<div class="ltech"><h5>${t.name}<span>${KIND_LABEL[t.kind]}</span></h5>
+        <ol>${t.say.map((x) => `<li>${x}</li>`).join('')}</ol>
+        <p>Leads to <b>${POSES[t.to].label}</b>${t.kind === 'sub' ? '' : t.ends === 'top' ? ', with you on top' : ', with you underneath'}.
+        ${t.kind === 'sub' && VIDEOS[t.to] ? `<a href="${VIDEOS[t.to].url}" target="_blank" rel="noopener">Watch: ${VIDEOS[t.to].channel}</a>` : `<a href="${searchUrl(t.name)}" target="_blank" rel="noopener">Find videos</a>`}</p></div>`,
+      )
+      .join('');
+    $('learnBody').innerHTML = `<h4>${P.label}<span>${info.detail}</span></h4>
+      <p class="about">${P.about}</p>
+      ${link(VIDEOS[g.pos.id], P.label)}
+      <h6>What you can do from here</h6>${rows || '<p class="about">Nothing: it is the opponent who has the options here.</p>'}`;
+    $('learnBody').scrollTop = 0;
   }
 
   refreshTree() {
@@ -258,6 +353,7 @@ export class UI {
     if (!g.history.length) return;
     this.reviewing = true;
     this.toggleTree(false);
+    this.toggleLearn(false);
     document.body.classList.add('review');
     $('result').classList.add('hidden');
     $('review').classList.remove('hidden');
@@ -329,7 +425,7 @@ export class UI {
 
   refreshThreats() {
     const g = this.game;
-    const show = this.view.threats && g.mode === 'spar';
+    const show = this.view.threats && g.live;
     const sig = show ? `${g.pos.id}|${g.pos.topId}|${g.sub ? 1 : 0}` : '';
     if (sig === this.threatSig) return;
     this.threatSig = sig;
@@ -344,6 +440,8 @@ export class UI {
   showMenu() {
     if (this.reviewing) this.exitReview();
     this.toggleTree(false);
+    this.toggleLearn(false);
+    $('turn').classList.add('hidden');
     $('paused').classList.add('hidden');
     $('tags').classList.add('hidden');
     $('viewMenu').classList.add('hidden');
@@ -367,7 +465,8 @@ export class UI {
     this.final = null;
     this.resultShown = false;
     this.shownPts = [0, 0];
-    this.game.start(this.opts);
+    this.toggleLearn(false);
+    this.game.start({ ...this.opts, turns: this.opts.duration === 120 ? 16 : 30 });
     if (this.onStart) this.onStart();
     this.lastEvent = 0;
     this.lastFlash = this.game.flashSeq;
@@ -388,7 +487,7 @@ export class UI {
     box.innerHTML = '';
     this.techButtons = [];
     const h = document.createElement('h3');
-    h.innerHTML = `Your techniques <em id="counterTag"></em>`;
+    h.innerHTML = `<span id="actHead">Your techniques</span> <em id="counterTag"></em>`;
     box.appendChild(h);
     const add = (tech, key) => {
       const el = document.createElement('button');
@@ -399,10 +498,18 @@ export class UI {
       el.innerHTML = `<kbd>${key}</kbd><span class="tn">${tech.name}<small>${KIND_LABEL[tech.kind]}${tech.cost ? ` · ${tech.cost} stamina` : ''}</small></span>${tag}<span class="tc"></span>`;
       el.onclick = () => g.attempt(PLAYER, tech.id);
       box.appendChild(el);
-      return { el, tech, pct: el.querySelector('.tc') };
+      const b = { el, tech, pct: el.querySelector('.tc') };
+      el.onpointerenter = () => {
+        const all = this.restButton ? [...this.techButtons, this.restButton] : this.techButtons;
+        const i = all.indexOf(b);
+        if (i >= 0) this.hi = i;
+      };
+      return b;
     };
     techs.forEach((t, i) => this.techButtons.push(add(t, i + 1)));
-    this.restButton = g.mode === 'spar' ? add(REST, 'R') : null;
+    this.restButton = g.live ? add(REST, 'R') : null;
+    this.hi = 0;
+    this.infoSig = '';
     this.refreshActions();
   }
 
@@ -411,8 +518,8 @@ export class UI {
     const can = g.canAct(PLAYER);
     const S = g.side[PLAYER];
     for (const b of this.techButtons) {
-      b.el.disabled = !can || (g.mode === 'spar' && S.stamina < b.tech.cost);
-      if (g.mode === 'spar') {
+      b.el.disabled = !can || (g.live && S.stamina < b.tech.cost);
+      if (g.live) {
         const p = Math.round(g.chance(PLAYER, b.tech) * 100);
         if (b.shown !== p) {
           b.shown = p;
@@ -422,8 +529,36 @@ export class UI {
       }
     }
     if (this.restButton) this.restButton.el.disabled = !can;
+    const all = this.restButton ? [...this.techButtons, this.restButton] : this.techButtons;
+    all.forEach((b, i) => b.el.classList.toggle('hi', i === this.hi));
+    const head = $('actHead');
+    if (head) head.textContent = g.mode !== 'turns' ? 'Your techniques' : g.turn === PLAYER ? 'Your turn: choose a technique' : "Opponent's turn";
+    this.refreshInfo(all[this.hi]);
     const tag = $('counterTag');
     if (tag) tag.textContent = g.counter && g.counter.fid === PLAYER ? 'Counter window +10%' : S.braced ? 'Based' : '';
+  }
+
+  // What the highlighted technique is, step by step, and where it leads.
+  refreshInfo(b) {
+    const g = this.game;
+    const el = $('techInfo');
+    // only while you are choosing, so it never sits under the prompts
+    const show = b && g.canAct(PLAYER) && !g.paused;
+    const sig = show ? `${b.tech.id}|${g.pos.id}|${g.pos.topId}` : '';
+    if (sig === this.infoSig) return;
+    this.infoSig = sig;
+    el.classList.toggle('hidden', !show);
+    if (!show) return;
+    const t = b.tech;
+    if (t.kind === 'rest') {
+      el.innerHTML = `<h5>${t.name}</h5><p>Take a breath and set your base. You recover 14 stamina, and the opponent's next attack on you is 15% less likely to work.</p>`;
+      return;
+    }
+    const pts = g.pointsFor(PLAYER, t);
+    const where = t.kind === 'sub' ? 'A submission: win the fight for the finish and the match is over.' : `Leads to <b>${POSES[t.to].label}</b>, with you ${t.ends === 'top' ? 'on top' : 'underneath'}.`;
+    el.innerHTML = `<h5>${t.name}<span>${KIND_LABEL[t.kind]}</span></h5>
+      <ol>${t.say.map((x) => `<li>${x}</li>`).join('')}</ol>
+      <p>${where}${pts.length ? ` Scores ${pts.map(([l, n]) => `${l.toLowerCase()} +${n}`).join(', ')}.` : ''}</p>`;
   }
 
   refreshLadder() {
@@ -480,9 +615,20 @@ export class UI {
       const t = Math.ceil(g.time);
       $('clock').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
       $('clock').classList.toggle('late', t <= 15);
+    } else if (g.mode === 'turns') {
+      $('clock').innerHTML = `<small>TURN</small>${Math.min(g.turnNo, g.turnsTotal)}<small>of ${g.turnsTotal}</small>`;
+      $('clock').classList.toggle('late', g.turnsTotal - g.turnNo < 3);
     } else {
       $('clock').textContent = 'DRILL';
     }
+    const turnEl = $('turn');
+    const showTurn = g.mode === 'turns' && g.phase === 'idle';
+    turnEl.classList.toggle('hidden', !showTurn);
+    if (showTurn) {
+      turnEl.className = g.turn === PLAYER ? 'you' : 'opp';
+      turnEl.textContent = g.turn === PLAYER ? 'Your turn' : "Opponent's turn";
+    }
+    this.refreshLearn();
     const pt = g.positionText();
     $('posLabel').textContent = pt.label;
     $('posDetail').textContent = pt.detail;
@@ -510,23 +656,43 @@ export class UI {
 
     // Prompt: defend window or submission fight
     const prompt = $('prompt');
-    if (g.phase === 'windup' && g.w.fid === OPP && g.mode === 'spar') {
+    const btns = $('promptBtns');
+    let psig = '';
+    if (g.phase === 'windup' && g.w.react) {
+      // turn by turn: no clock, just a decision
+      prompt.className = 'glass defend';
+      $('promptTitle').textContent = `Incoming: ${g.w.tech.name}`;
+      $('promptText').innerHTML = `${Math.round(g.w.p * 100)}% to land as it stands. Defending takes 22% off and costs 3 stamina.`;
+      $('promptBar').style.width = '100%';
+      psig = 'react';
+      if (this.promptSig !== psig) btns.innerHTML = '<button data-react="defend"><kbd>Space</kbd> Defend</button><button data-react="let"><kbd>Enter</kbd> Save your energy</button>';
+    } else if (g.phase === 'windup' && g.w.fid === OPP && g.live) {
       prompt.className = g.w.defended ? 'glass defend safe' : 'glass defend';
       $('promptTitle').textContent = g.w.defended ? 'Defending' : `Incoming: ${g.w.tech.name}`;
-      $('promptText').innerHTML = g.w.defended ? 'You saw it coming' : 'Press <kbd>Space</kbd> to defend';
+      $('promptText').innerHTML = g.w.defended ? 'You saw it coming' : g.mode === 'turns' ? 'Here it comes' : 'Press <kbd>Space</kbd> to defend';
       $('promptBar').style.width = `${Math.max(0, 1 - g.w.t / g.w.dur) * 100}%`;
     } else if ((g.phase === 'sub' || g.phase === 'hold') && g.sub) {
       const atk = g.sub.fid === PLAYER;
       prompt.className = `glass ${atk ? 'attack' : 'danger'}${g.sub.pulse > 0.5 ? ' pulse' : ''}`;
       $('promptTitle').textContent = g.sub.tech.name;
-      $('promptText').innerHTML =
-        g.mode === 'drill'
-          ? 'Applying the finish'
-          : `Mash <kbd>Space</kbd> to ${atk ? 'finish it' : 'escape'} &nbsp;·&nbsp; ${Math.max(0, Math.ceil(SUB_LIMIT - g.sub.t))}s`;
+      if (g.mode === 'turns') {
+        const last = g.sub.last;
+        const said = last ? `You went ${last.mine}, they went ${last.theirs}. ` : '';
+        $('promptText').innerHTML = `${said}Round ${Math.min(g.sub.round, g.sub.rounds)} of ${g.sub.rounds}: ${atk ? 'fill the bar to finish' : 'empty the bar to escape'}.`;
+        psig = 'effort';
+        if (this.promptSig !== psig) btns.innerHTML = '<button data-effort="explode"><kbd>1</kbd> Explode <small>10 stamina</small></button><button data-effort="steady"><kbd>2</kbd> Steady <small>4 stamina</small></button>';
+      } else {
+        $('promptText').innerHTML =
+          g.mode === 'drill'
+            ? 'Applying the finish'
+            : `Mash <kbd>Space</kbd> to ${atk ? 'finish it' : 'escape'} &nbsp;·&nbsp; ${Math.max(0, Math.ceil(SUB_LIMIT - g.sub.t))}s`;
+      }
       $('promptBar').style.width = `${Math.max(0, Math.min(100, g.sub.meter))}%`;
     } else {
       prompt.className = 'glass hidden';
     }
+    if (!psig && this.promptSig) btns.innerHTML = '';
+    this.promptSig = psig;
 
     // Log
     const logEl = $('log');
@@ -558,9 +724,9 @@ export class UI {
         title: r.winner === null ? 'Draw' : r.winner === PLAYER ? 'You win' : 'You lose',
         detail:
           r.method === 'Submission'
-            ? `By submission: ${r.detail}, with ${this.clock(g.time)} left on the clock.`
+            ? `By submission: ${r.detail}, ${g.mode === 'turns' ? `on turn ${g.turnNo} of ${g.turnsTotal}` : `with ${this.clock(g.time)} left on the clock`}.`
             : r.method === 'Points'
-              ? `On points after ${this.clock(g.duration)}.`
+              ? `On points after ${g.mode === 'turns' ? `${g.turnsTotal} turns` : this.clock(g.duration)}.`
               : 'Level on points and advantages.',
         score: [g.side[0].points, g.side[1].points],
       };

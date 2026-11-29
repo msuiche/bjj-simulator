@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { Fighter } from './fighter.js';
+import { Fighter, Rig } from './fighter.js';
+import { TECHS } from './techniques.js';
 import { Contacts } from './contacts.js';
 import { POSES, POSITION_IDS, VIA_IDS, rigFor } from './poses.js';
 import { Game } from './game.js';
@@ -284,31 +285,66 @@ function handleFx() {
   game.fx.length = 0;
 }
 
-// ----- debug contact sheet: ?sheet=<azimuth>&el=<elevation>&only=a,b&cols=n&swap=1 -----
+// ----- debug sheets -----
+// ?sheet=<azimuth>&el=<elevation>&dist=<m>&only=a,b&cols=n&swap=1   static poses
+// ?story=<technique ids>&sheet=<azimuth>...                          one row per technique: start,
+//   then each key pose it passes through with the halfway point before it, ending on the
+//   destination. The white fighter is always the one performing the technique.
 const sheetCam = new THREE.PerspectiveCamera(34, 1, 0.05, 60);
+function storyCells(ids) {
+  const rows = [];
+  for (const id of ids) {
+    const tech = TECHS.find((t) => t.id === id);
+    if (!tech) continue;
+    game.mode = 'drill';
+    game.pos = { id: tech.from, topId: tech.role === 'bottom' ? 1 : 0, sign: 1 };
+    game.snapPose();
+    const newTop = tech.ends === 'top' ? 0 : 1;
+    const keys = game.buildKeys(0, tech, newTop, tech.keepFacing ? 1 : game.pickSign(tech.to, newTop));
+    let prev = [0, 1].map((i) => fighters[i].cur.clone());
+    const cells = [{ rigs: prev, label: `${tech.name} — ${POSES[tech.from].label}` }];
+    keys.forEach((k, n) => {
+      const from = prev;
+      cells.push({ rigs: [0, 1].map((i) => Rig.lerp(from[i], k.rigs[i], 0.5, new Rig())), label: 'halfway' });
+      cells.push({ rigs: k.rigs, label: n === keys.length - 1 ? `ends: ${POSES[tech.to].label}` : tech.say[k.say] });
+      prev = k.rigs;
+    });
+    rows.push(cells);
+  }
+  return rows;
+}
 function setupSheet() {
   const el = document.getElementById('sheet');
   el.classList.remove('hidden');
-  const only = params.get('only');
-  const ids = only ? only.split(',') : params.has('vias') ? VIA_IDS : POSITION_IDS;
-  const cols = Math.min(ids.length, Number(params.get('cols')) || 5);
-  const rows = Math.ceil(ids.length / cols);
+  let cells;
+  let cols;
+  if (params.has('story')) {
+    const rows = storyCells(params.get('story').split(','));
+    cols = Math.max(1, ...rows.map((r) => r.length));
+    cells = rows.flatMap((r) => [...r, ...Array(cols - r.length).fill(null)]);
+  } else {
+    const only = params.get('only');
+    const ids = only ? only.split(',') : params.has('vias') ? VIA_IDS : POSITION_IDS;
+    const topId = params.get('swap') ? 1 : 0;
+    cols = Math.min(ids.length, Number(params.get('cols')) || 5);
+    cells = ids.filter((id) => POSES[id]).map((id) => ({ rigs: [0, 1].map((k) => rigFor(id, k === topId ? 'top' : 'bottom', 1)), label: POSES[id].label }));
+  }
+  const rows = Math.ceil(cells.length / cols);
   el.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   el.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-  for (const id of ids) {
+  for (const c of cells) {
     const d = document.createElement('div');
-    d.textContent = POSES[id].label;
+    d.textContent = c ? c.label : '';
     el.appendChild(d);
   }
-  return { ids, cols, rows };
+  return { cells, cols, rows };
 }
-const sheet = params.has('sheet') ? setupSheet() : null;
+const sheet = params.has('sheet') || params.has('story') ? setupSheet() : null;
 
 function renderSheet(time) {
   const az = (Number(params.get('sheet')) || 0) * (Math.PI / 180);
   const elv = (Number(params.get('el') || 22) * Math.PI) / 180;
   const dist = Number(params.get('dist')) || 3.4;
-  const topId = params.get('swap') ? 1 : 0;
   const W = window.innerWidth;
   const H = window.innerHeight;
   const cw = W / sheet.cols;
@@ -316,8 +352,9 @@ function renderSheet(time) {
   renderer.setScissorTest(true);
   sheetCam.aspect = cw / ch;
   sheetCam.updateProjectionMatrix();
-  sheet.ids.forEach((id, i) => {
-    for (let k = 0; k < 2; k++) fighters[k].snapTo(rigFor(id, k === topId ? 'top' : 'bottom', 1));
+  sheet.cells.forEach((cell, i) => {
+    if (!cell) return;
+    for (let k = 0; k < 2; k++) fighters[k].snapTo(cell.rigs[k]);
     stepFighters(0, time, true);
     const cx = (fighters[0].j.C.x + fighters[1].j.C.x) / 2;
     const cy = (fighters[0].j.C.y + fighters[1].j.C.y) / 2;
