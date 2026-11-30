@@ -28,6 +28,16 @@ export const VIDEOS = {
   ankleLock: { url: 'https://www.youtube.com/watch?v=iQ1uZz4ndes', title: 'Ankle Lock By Heath Pedigo', channel: 'Daisy Fresh' },
   omoplata: { url: 'https://www.youtube.com/watch?v=mFGVj3KPP94', title: 'Closed Guard Omoplata Fundamentals', channel: 'Jiu Jitsu Brotherhood' },
   kimuraGuard: { url: 'https://www.youtube.com/watch?v=7lQ8eiYh-5w', title: 'Kimura from Closed Guard by Roy Dean', channel: 'BJJ Fanatics' },
+  frontHeadlock: { url: 'https://www.youtube.com/watch?v=nkVrugu4yLY', title: "Four Horseman of the Front Headlock: Anaconda, Arm-In Guillotine, D'arce, Japanese Necktie", channel: 'Hurricane Jiu Jitsu' },
+  ashiGarami: { url: 'https://www.youtube.com/watch?v=cHjSimUDoP4', title: 'Single Leg X and Outside Ashi Garami', channel: 'Jahred Dell' },
+  kneeShield: { url: 'https://www.youtube.com/watch?v=q_ND-09HiWg', title: 'Knee Shield Half Guard Basics', channel: 'MMA Leech' },
+  deLaRiva: { url: 'https://www.youtube.com/watch?v=xa0c5HHTuhM', title: 'De la Riva Guard Basics & 4 Great Options', channel: 'Knight Jiu-Jitsu' },
+  crucifix: { url: 'https://www.youtube.com/watch?v=KNb688kK22A', title: 'Crucifix entry from the Turtle Position - Professor Steven Williams', channel: 'Steven Strangles People' },
+  kesaGatame: { url: 'https://www.youtube.com/watch?v=1pc5wvdZgE0', title: 'Scarf Hold Attacks - Kesa Gatame BJJ 4K', channel: 'Coast Academy - Official Club Channel' },
+  darce: { url: 'https://www.youtube.com/watch?v=VOliFfkp5Ik', title: "How to do the D'Arce Choke, Step by Step", channel: 'Stephan Kesting' },
+  crucifixChoke: { url: 'https://www.youtube.com/watch?v=xkLKB4NG-bQ', title: 'Crucifix to One-Handed Strangle: Take the Back from Turtle (BJJ No Gi)', channel: 'Brian Glick' },
+  heelHook: { url: 'https://www.youtube.com/watch?v=2Zq_QJK9Y_A', title: 'Heel Hook Finishing Technique | With BJJ Black Belt Dean Lister', channel: 'Gold BJJ' },
+  armbarGuard: { url: 'https://www.youtube.com/watch?v=ncWSVEKII9s', title: 'Armbar from Closed Guard', channel: 'Mauricio Gomes BJJ' },
 };
 
 export const searchUrl = (query) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${query} bjj technique`)}`;

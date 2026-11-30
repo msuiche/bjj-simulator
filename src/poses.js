@@ -4,6 +4,9 @@ import guards from './poses/guards.js';
 import halfguard from './poses/halfguard.js';
 import top from './poses/top.js';
 import subs from './poses/subs.js';
+import headlock from './poses/headlock.js';
+import legs from './poses/legs.js';
+import more from './poses/more.js';
 
 // Poses are authored in world space (metres, Y up) for both fighters at once,
 // so grips and hooks line up. On the ground the bottom fighter lies along Z
@@ -21,7 +24,7 @@ import subs from './poses/subs.js';
 // (the +Z side); ground ones use the slots of the position they start from.
 //
 // The comment above each pose says what it should look like.
-export const POSES = { ...standing, ...guards, ...halfguard, ...top, ...subs };
+export const POSES = { ...standing, ...guards, ...halfguard, ...top, ...subs, ...headlock, ...legs, ...more };
 
 export const POSITION_IDS = Object.keys(POSES).filter((id) => !POSES[id].via);
 export const VIA_IDS = Object.keys(POSES).filter((id) => POSES[id].via);

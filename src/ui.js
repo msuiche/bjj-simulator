@@ -3,6 +3,7 @@ import { PLAYER, OPP, REST, SUB_LIMIT } from './game.js';
 import { treeHtml, graphSvg } from './tree.js';
 import { POSES } from './poses.js';
 import { VIDEOS, searchUrl } from './videos.js';
+import { SYSTEMS, SYSTEMS_OF, techById } from './systems.js';
 
 const $ = (id) => document.getElementById(id);
 const KIND_LABEL = {
@@ -13,15 +14,21 @@ const KIND_LABEL = {
 // Positional hierarchy, most dominant first, and where each submission sits on it.
 const LADDER = [
   ['backControl', 'Back control'],
+  ['crucifix', 'Crucifix'],
   ['mount', 'Mount'],
   ['kneeOnBelly', 'Knee on belly'],
   ['northSouth', 'North-south'],
+  ['kesaGatame', 'Scarf hold'],
   ['sideControl', 'Side control'],
+  ['frontHeadlock', 'Front headlock'],
   ['turtle', 'Turtle'],
   ['halfGuard', 'Half guard'],
+  ['kneeShield', 'Knee shield'],
+  ['ashiGarami', 'Ashi garami'],
   ['kimuraGrip', 'Kimura grip'],
   ['octopusGuard', 'Octopus guard'],
   ['butterflyGuard', 'Butterfly guard'],
+  ['deLaRiva', 'De la Riva'],
   ['openGuard', 'Open guard'],
   ['closedGuard', 'Closed guard'],
   ['standing', 'Standing'],
@@ -30,6 +37,7 @@ const SUB_BASE = {
   rnc: 'backControl', bowAndArrow: 'backControl', armbar: 'mount', americana: 'mount', collarChoke: 'mount',
   kimura: 'sideControl', armTriangle: 'sideControl', nsChoke: 'northSouth', ankleLock: 'openGuard',
   triangle: 'closedGuard', guillotine: 'closedGuard', omoplata: 'closedGuard', kimuraGuard: 'kimuraGrip',
+  darce: 'frontHeadlock', crucifixChoke: 'crucifix', heelHook: 'ashiGarami', armbarGuard: 'closedGuard',
 };
 
 export class UI {
@@ -77,7 +85,9 @@ export class UI {
       for (const top of [1, 0]) {
         const o = document.createElement('option');
         o.value = `${id}|${top}`;
-        o.textContent = `${label}: ${id === 'backControl' ? (top ? 'you have it' : 'they have it') : top ? 'you on top' : 'you underneath'}`;
+        const held = ['backControl', 'crucifix', 'frontHeadlock'].includes(id);
+        const fromGuard = ['kimuraGrip', 'octopusGuard', 'ashiGarami'].includes(id);
+        o.textContent = `${label}: ${held ? (top ? 'you have it' : 'they have it') : fromGuard ? (top ? 'they are attacking' : 'you are attacking') : top ? 'you on top' : 'you underneath'}`;
         jump.appendChild(o);
       }
     }
@@ -96,6 +106,22 @@ export class UI {
     $('btnTree').onclick = () => this.toggleTree();
     $('btnLearn').onclick = () => this.toggleLearn();
     $('closeLearn').onclick = () => this.toggleLearn(false);
+    this.learnTab = 'pos';
+    this.openSys = null;
+    for (const b of document.querySelectorAll('#learnTabs button')) b.onclick = () => this.setLearnTab(b.dataset.tab);
+    $('learnBody').addEventListener('click', (e) => {
+      const el = e.target.closest('[data-sys],[data-show]');
+      if (!el) return;
+      if (el.dataset.show) {
+        // drill: close the panel so play resumes, then set up and perform the technique
+        this.setPanel(null);
+        game.showTech(el.dataset.show);
+      } else {
+        const id = el.dataset.sys;
+        this.openSys = this.learnTab === 'sys' && this.openSys === id ? null : id;
+        this.setLearnTab('sys', id);
+      }
+    });
     $('closeTree').onclick = () => this.toggleTree(false);
     $('leaveDemo').onclick = () => this.showMenu();
     this.learnSig = '';
@@ -210,8 +236,9 @@ export class UI {
         return;
       }
       if (e.repeat) return;
-      if (e.key >= '1' && e.key <= '9') {
-        const b = this.techButtons[Number(e.key) - 1];
+      if (e.key >= '0' && e.key <= '9') {
+        // 0 is the tenth technique
+        const b = this.techButtons[(Number(e.key) + 9) % 10];
         if (b) game.attempt(PLAYER, b.tech.id);
       } else if (e.key === 'r' || e.key === 'R') {
         game.attempt(PLAYER, 'rest');
@@ -295,12 +322,50 @@ export class UI {
     if (open || this.learnOpen) this.setPanel(open ? 'learn' : null);
   }
 
+  setLearnTab(tab, scrollTo) {
+    this.learnTab = tab;
+    for (const b of document.querySelectorAll('#learnTabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+    this.learnSig = '';
+    this.refreshLearn();
+    const el = scrollTo && $('learnBody').querySelector(`section[data-id="${scrollTo}"]`);
+    if (el) $('learnBody').scrollTop = el.offsetTop - $('learnBody').offsetTop - 6;
+  }
+
+  // The Systems tab: every system, and the open one laid out stage by stage.
+  systemsHtml() {
+    const g = this.game;
+    const drill = g.mode === 'drill';
+    const now = new Set(g.available(PLAYER).map((t) => t.id));
+    const row = (id) => {
+      const t = techById(id);
+      const role = t.role === 'any' ? '' : t.role === 'top' ? ', top' : ', bottom';
+      const act = drill ? `<button data-show="${id}" title="Set up the position and perform it">Show</button>` : now.has(id) ? '<em>available now</em>' : '';
+      return `<div class="srow${now.has(id) ? ' now' : ''}"><span><b>${t.name}</b><small>${POSES[t.from].label}${role} &rarr; ${POSES[t.to].label}</small></span>${act}</div>`;
+    };
+    const list = SYSTEMS.map((s) => {
+      const open = s.id === this.openSys;
+      const n = s.stages.reduce((a, st) => a + st.techs.length, 0);
+      const live = s.stages.some((st) => st.techs.some((id) => now.has(id)));
+      const body = !open
+        ? ''
+        : `<p class="about">${s.idea}</p>${s.stages.map((st, i) => `<h6>${i + 1}. ${st.name}</h6>${st.techs.map(row).join('')}`).join('')}
+          <a class="study" href="${s.study}" target="_blank" rel="noopener"><b>Go deeper:</b> courses on this topic<small>BJJ Fanatics</small></a>`;
+      return `<section class="sys${open ? ' open' : ''}" data-id="${s.id}"><button class="syshead" data-sys="${s.id}" aria-expanded="${open}"><b>${s.name}</b><small>${n} techniques${live ? ' · <i>in reach</i>' : ''}</small></button>${body}</section>`;
+    }).join('');
+    const hint = drill ? 'Press Show on any technique to see it performed.' : 'Techniques you can use right now are marked. In Drill mode you can play any of them.';
+    return `<p class="about">How the techniques fit together: each system is a goal and the stages that lead to it. ${hint}</p>${list}`;
+  }
+
   refreshLearn() {
     if (!this.learnOpen) return;
     const g = this.game;
-    const sig = `${g.pos.id}|${g.pos.topId}`;
+    const sig = `${g.pos.id}|${g.pos.topId}|${this.learnTab}|${this.openSys}|${g.mode}`;
     if (sig === this.learnSig) return;
     this.learnSig = sig;
+    if (this.learnTab === 'sys') {
+      $('learnBody').innerHTML = this.systemsHtml();
+      return;
+    }
     const P = POSES[g.pos.id];
     const info = g.positionText();
     const link = (v, fallback) =>
@@ -308,17 +373,20 @@ export class UI {
         ? `<a href="${v.url}" target="_blank" rel="noopener"><b>Watch:</b> ${v.title}<small>${v.channel} on YouTube</small></a>`
         : `<a href="${searchUrl(fallback)}" target="_blank" rel="noopener"><b>Find videos:</b> ${fallback}<small>YouTube search</small></a>`;
     const techs = g.available(PLAYER);
+    const here = SYSTEMS.filter((s) => techs.some((t) => (SYSTEMS_OF[t.id] || []).includes(s)));
+    const chips = here.length ? `<div class="chips"><span>Systems in reach</span>${here.map((s) => `<button data-sys="${s.id}">${s.name}</button>`).join('')}</div>` : '';
     const rows = techs
       .map(
         (t) => `<div class="ltech"><h5>${t.name}<span>${KIND_LABEL[t.kind]}</span></h5>
         <ol>${t.say.map((x) => `<li>${x}</li>`).join('')}</ol>
-        <p>Leads to <b>${POSES[t.to].label}</b>${t.kind === 'sub' ? '' : t.ends === 'top' ? ', with you on top' : ', with you underneath'}.
+        <p>Leads to <b>${POSES[t.to].label}</b>${t.kind === 'sub' ? '' : t.ends === 'top' ? ', with you on top' : ', with you underneath'}.${(SYSTEMS_OF[t.id] || []).length ? ` Part of ${SYSTEMS_OF[t.id].map((s) => s.name).join(', ')}.` : ''}
         ${t.kind === 'sub' && VIDEOS[t.to] ? `<a href="${VIDEOS[t.to].url}" target="_blank" rel="noopener">Watch: ${VIDEOS[t.to].channel}</a>` : `<a href="${searchUrl(t.name)}" target="_blank" rel="noopener">Find videos</a>`}</p></div>`,
       )
       .join('');
     $('learnBody').innerHTML = `<h4>${P.label}<span>${info.detail}</span></h4>
       <p class="about">${P.about}</p>
       ${link(VIDEOS[g.pos.id], P.label)}
+      ${chips}
       <h6>What you can do from here</h6>${rows || '<p class="about">Nothing: it is the opponent who has the options here.</p>'}`;
     $('learnBody').scrollTop = 0;
   }
@@ -520,7 +588,7 @@ export class UI {
       };
       return b;
     };
-    techs.forEach((t, i) => this.techButtons.push(add(t, i + 1)));
+    techs.forEach((t, i) => this.techButtons.push(add(t, i < 9 ? i + 1 : i === 9 ? 0 : '')));
     this.restButton = g.live ? add(REST, 'R') : null;
     this.hi = 0;
     this.infoSig = '';
@@ -586,6 +654,8 @@ export class UI {
     for (const [id] of LADDER) {
       const el = this.rungs[id];
       el.className = id === base ? `rung on ${who}` : 'rung';
+      // the ladder scrolls on short screens: keep the current rung in view
+      if (id === base && el.offsetParent) el.scrollIntoView({ block: 'nearest' });
       el.lastChild.textContent = id !== base ? '' : who === 'even' ? '' : who === 'you' ? 'you' : 'opponent';
     }
     const subEl = $('ladderSub');

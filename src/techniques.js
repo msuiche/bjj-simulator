@@ -51,7 +51,7 @@ export const TECHS = [
   { id: 'back_escape', name: 'Turn In to Guard', from: 'backControl', role: 'bottom', to: 'closedGuard', ends: 'top', base: 0.35, cost: 13, kind: 'escape' },
 
   // ----- more options from the original positions -----
-  { id: 'snap_down', name: 'Snap Down', from: 'standing', role: 'any', to: 'turtle', ends: 'top', base: 0.42, cost: 11, kind: 'advance' },
+  { id: 'snap_down', name: 'Snap Down', from: 'standing', role: 'any', to: 'frontHeadlock', ends: 'top', base: 0.42, cost: 11, kind: 'advance' },
   { id: 'hip_bump', name: 'Hip Bump Sweep', from: 'closedGuard', role: 'bottom', to: 'mount', ends: 'top', base: 0.3, cost: 13, kind: 'sweep' },
   { id: 'omoplata', name: 'Omoplata', from: 'closedGuard', role: 'bottom', to: 'omoplata', ends: 'bottom', base: 0.24, cost: 15, kind: 'sub' },
   { id: 'cg_butterfly', name: 'Open to Butterfly Guard', from: 'closedGuard', role: 'bottom', to: 'butterflyGuard', ends: 'bottom', base: 0.85, cost: 4, kind: 'neutral' },
@@ -123,6 +123,92 @@ export const TECHS = [
   // ----- more from butterfly -----
   { id: 'bf_hook_back', name: 'Hook Sweep to the Back', from: 'butterflyGuard', role: 'bottom', to: 'backControl', ends: 'top', base: 0.26, cost: 14, kind: 'advance' },
   { id: 'bf_open', name: 'Lie Back to Open Guard', from: 'butterflyGuard', role: 'bottom', to: 'openGuard', ends: 'bottom', base: 0.9, cost: 3, kind: 'neutral' },
+
+  // ===== Added from a survey of instructional chapter lists (see systems.js) =====
+  { id: 'single_leg', name: 'Single Leg Takedown', from: 'standing', role: 'any', to: 'openGuard', ends: 'top', base: 0.46, cost: 13, kind: 'takedown' },
+
+  // ----- front headlock (top = the fighter holding the head) -----
+  { id: 'fhl_guillotine', name: 'Guillotine', from: 'frontHeadlock', role: 'top', to: 'guillotine', ends: 'bottom', base: 0.3, cost: 14, kind: 'sub' },
+  { id: 'fhl_darce', name: "D'Arce Choke", from: 'frontHeadlock', role: 'top', to: 'darce', ends: 'top', base: 0.3, cost: 14, kind: 'sub' },
+  { id: 'fhl_go_behind', name: 'Go Behind to the Back', from: 'frontHeadlock', role: 'top', to: 'backControl', ends: 'top', base: 0.4, cost: 11, kind: 'advance' },
+  { id: 'fhl_turtle', name: 'Circle Behind and Ride', from: 'frontHeadlock', role: 'top', to: 'turtle', ends: 'top', base: 0.85, cost: 4, kind: 'neutral' },
+  { id: 'fhl_guard', name: 'Sit Back to Guard', from: 'frontHeadlock', role: 'bottom', to: 'closedGuard', ends: 'bottom', base: 0.5, cost: 9, kind: 'escape' },
+  { id: 'fhl_stand', name: 'Posture Up and Stand', from: 'frontHeadlock', role: 'bottom', to: 'standing', ends: 'top', base: 0.42, cost: 10, kind: 'escape' },
+  { id: 'fhl_single', name: 'Peek Out to a Single Leg', from: 'frontHeadlock', role: 'bottom', to: 'openGuard', ends: 'top', base: 0.26, cost: 13, kind: 'escape' },
+  { id: 'turtle_fhl', name: 'Spin to the Front Headlock', from: 'turtle', role: 'top', to: 'frontHeadlock', ends: 'top', base: 0.75, cost: 5, kind: 'neutral' },
+  { id: 'bf_heist', name: 'Snap Down and Hip Heist', from: 'butterflyGuard', role: 'bottom', to: 'frontHeadlock', ends: 'top', base: 0.34, cost: 13, kind: 'advance' },
+
+  // ----- crucifix (top = the fighter holding it) -----
+  { id: 'turtle_crucifix', name: 'Trap the Arm: Crucifix', from: 'turtle', role: 'top', to: 'crucifix', ends: 'top', base: 0.36, cost: 12, kind: 'advance' },
+  { id: 'back_crucifix', name: 'Trap the Arm: Crucifix', from: 'backControl', role: 'top', to: 'crucifix', ends: 'top', base: 0.5, cost: 8, kind: 'advance' },
+  { id: 'crucifix_choke', name: 'Crucifix Choke', from: 'crucifix', role: 'top', to: 'crucifixChoke', ends: 'top', base: 0.36, cost: 13, kind: 'sub' },
+  { id: 'crucifix_back', name: 'Release to Back Control', from: 'crucifix', role: 'top', to: 'backControl', ends: 'top', base: 0.7, cost: 6, kind: 'advance' },
+  { id: 'crucifix_free', name: 'Free the Arm', from: 'crucifix', role: 'bottom', to: 'turtle', ends: 'bottom', base: 0.4, cost: 10, kind: 'escape' },
+  { id: 'crucifix_roll', name: 'Roll Through to Half Guard', from: 'crucifix', role: 'bottom', to: 'halfGuard', ends: 'bottom', base: 0.28, cost: 13, kind: 'escape' },
+
+  // ----- more from the back and the pins -----
+  { id: 'back_armbar', name: 'Armbar from the Back', from: 'backControl', role: 'top', to: 'armbar', ends: 'top', base: 0.28, cost: 15, kind: 'sub' },
+  { id: 'back_turtle', name: 'Shake a Hook and Turtle', from: 'backControl', role: 'bottom', to: 'turtle', ends: 'bottom', base: 0.42, cost: 10, kind: 'escape' },
+  { id: 'mount_sankaku', name: 'Mounted Triangle', from: 'mount', role: 'top', to: 'triangle', ends: 'bottom', base: 0.24, cost: 16, kind: 'sub' },
+  { id: 'mount_side', name: 'Dismount to Side Control', from: 'mount', role: 'top', to: 'sideControl', ends: 'top', base: 0.92, cost: 3, kind: 'neutral' },
+  { id: 'kip_escape', name: 'Kipping Escape to the Legs', from: 'mount', role: 'bottom', to: 'ashiGarami', ends: 'bottom', base: 0.28, cost: 14, kind: 'escape' },
+  { id: 'sc_kesa', name: 'Sit Through to Scarf Hold', from: 'sideControl', role: 'top', to: 'kesaGatame', ends: 'top', base: 0.8, cost: 5, kind: 'neutral' },
+  { id: 'sc_darce', name: "D'Arce as They Turn In", from: 'sideControl', role: 'top', to: 'darce', ends: 'top', base: 0.24, cost: 14, kind: 'sub' },
+  { id: 'sc_armbar', name: 'Far Side Armbar', from: 'sideControl', role: 'top', to: 'armbar', ends: 'top', base: 0.25, cost: 15, kind: 'sub' },
+  { id: 'sc_ashi', name: 'Step Through into the Legs', from: 'sideControl', role: 'top', to: 'ashiGarami', ends: 'bottom', base: 0.6, cost: 8, kind: 'neutral' },
+  { id: 'sc_octopus', name: 'Post and Sit Up to Octopus Guard', from: 'sideControl', role: 'bottom', to: 'octopusGuard', ends: 'bottom', base: 0.34, cost: 12, kind: 'escape' },
+
+  // ----- scarf hold -----
+  { id: 'kesa_arm_triangle', name: 'Arm Triangle', from: 'kesaGatame', role: 'top', to: 'armTriangle', ends: 'top', base: 0.3, cost: 14, kind: 'sub' },
+  { id: 'kesa_mount', name: 'Step Over to Mount', from: 'kesaGatame', role: 'top', to: 'mount', ends: 'top', base: 0.46, cost: 11, kind: 'advance' },
+  { id: 'kesa_back', name: 'Follow the Turn to the Back', from: 'kesaGatame', role: 'top', to: 'backControl', ends: 'top', base: 0.3, cost: 12, kind: 'advance' },
+  { id: 'kesa_side', name: 'Return to Side Control', from: 'kesaGatame', role: 'top', to: 'sideControl', ends: 'top', base: 0.92, cost: 3, kind: 'neutral' },
+  { id: 'kesa_bridge', name: 'Bridge and Roll', from: 'kesaGatame', role: 'bottom', to: 'sideControl', ends: 'top', base: 0.26, cost: 14, kind: 'escape' },
+  { id: 'kesa_backdoor', name: 'Slip Out the Back Door', from: 'kesaGatame', role: 'bottom', to: 'backControl', ends: 'top', base: 0.24, cost: 14, kind: 'escape' },
+  { id: 'kesa_half', name: 'Hook a Leg: Half Guard', from: 'kesaGatame', role: 'bottom', to: 'halfGuard', ends: 'bottom', base: 0.45, cost: 10, kind: 'escape' },
+
+  // ----- closed guard: the armbar and the pendulum -----
+  { id: 'cg_armbar', name: 'Armbar', from: 'closedGuard', role: 'bottom', to: 'armbarGuard', ends: 'bottom', base: 0.3, cost: 15, kind: 'sub' },
+  { id: 'flower', name: 'Pendulum (Flower) Sweep', from: 'closedGuard', role: 'bottom', to: 'mount', ends: 'top', base: 0.34, cost: 14, kind: 'sweep' },
+  { id: 'kimura_armbar', name: 'Switch to Armbar', from: 'kimuraGrip', role: 'bottom', to: 'armbarGuard', ends: 'bottom', base: 0.3, cost: 13, kind: 'sub' },
+
+  // ----- de la Riva guard -----
+  { id: 'og_dlr', name: 'Hook De La Riva', from: 'openGuard', role: 'bottom', to: 'deLaRiva', ends: 'bottom', base: 0.8, cost: 5, kind: 'neutral' },
+  { id: 'berimbolo', name: 'Berimbolo to the Back', from: 'deLaRiva', role: 'bottom', to: 'backControl', ends: 'top', base: 0.24, cost: 15, kind: 'advance' },
+  { id: 'dlr_sweep', name: 'De La Riva Sweep', from: 'deLaRiva', role: 'bottom', to: 'openGuard', ends: 'top', base: 0.38, cost: 12, kind: 'sweep' },
+  { id: 'dlr_ashi', name: 'Spin Under to Single Leg X', from: 'deLaRiva', role: 'bottom', to: 'ashiGarami', ends: 'bottom', base: 0.5, cost: 9, kind: 'advance' },
+  { id: 'dlr_open', name: 'Release the Hook', from: 'deLaRiva', role: 'bottom', to: 'openGuard', ends: 'bottom', base: 0.92, cost: 2, kind: 'neutral' },
+  { id: 'dlr_leg_drag', name: 'Leg Drag', from: 'deLaRiva', role: 'top', to: 'sideControl', ends: 'top', base: 0.34, cost: 13, kind: 'pass' },
+  { id: 'dlr_knee_cut', name: 'Knee Cut through the Hook', from: 'deLaRiva', role: 'top', to: 'kneeShield', ends: 'top', base: 0.55, cost: 10, kind: 'advance' },
+  { id: 'dlr_clear', name: 'Kick the Hook Off', from: 'deLaRiva', role: 'top', to: 'openGuard', ends: 'top', base: 0.7, cost: 5, kind: 'neutral' },
+
+  // ----- knee shield half guard -----
+  { id: 'hg_knee_shield', name: 'Frame to Knee Shield', from: 'halfGuard', role: 'bottom', to: 'kneeShield', ends: 'bottom', base: 0.72, cost: 5, kind: 'neutral' },
+  { id: 'ks_sweep', name: 'Underhook and Come Up', from: 'kneeShield', role: 'bottom', to: 'sideControl', ends: 'top', base: 0.34, cost: 13, kind: 'sweep' },
+  { id: 'ks_kimura', name: 'Kimura Grip', from: 'kneeShield', role: 'bottom', to: 'kimuraGrip', ends: 'bottom', base: 0.44, cost: 8, kind: 'advance' },
+  { id: 'ks_ashi', name: 'Scoop Under into the Legs', from: 'kneeShield', role: 'bottom', to: 'ashiGarami', ends: 'bottom', base: 0.4, cost: 10, kind: 'advance' },
+  { id: 'ks_back', name: 'Arm Drag to the Back', from: 'kneeShield', role: 'bottom', to: 'backControl', ends: 'top', base: 0.24, cost: 14, kind: 'advance' },
+  { id: 'ks_butterfly', name: 'Slide in a Butterfly Hook', from: 'kneeShield', role: 'bottom', to: 'butterflyGuard', ends: 'bottom', base: 0.6, cost: 6, kind: 'neutral' },
+  { id: 'ks_half', name: 'Drop the Shield', from: 'kneeShield', role: 'bottom', to: 'halfGuard', ends: 'bottom', base: 0.92, cost: 2, kind: 'neutral' },
+  { id: 'ks_knee_cut', name: 'Knee Cut over the Shield', from: 'kneeShield', role: 'top', to: 'sideControl', ends: 'top', base: 0.38, cost: 13, kind: 'pass' },
+  { id: 'ks_smash', name: 'Smash the Shield Flat', from: 'kneeShield', role: 'top', to: 'halfGuard', ends: 'top', base: 0.6, cost: 9, kind: 'advance' },
+  { id: 'ks_darce', name: "D'Arce over the Shield", from: 'kneeShield', role: 'top', to: 'darce', ends: 'top', base: 0.2, cost: 14, kind: 'sub' },
+  { id: 'ks_back_away', name: 'Back Out to Open Guard', from: 'kneeShield', role: 'top', to: 'openGuard', ends: 'top', base: 0.8, cost: 4, kind: 'neutral' },
+  { id: 'hg_darce', name: "D'Arce against the Underhook", from: 'halfGuard', role: 'top', to: 'darce', ends: 'top', base: 0.24, cost: 14, kind: 'sub' },
+  { id: 'hg_kimura', name: 'Kimura from the Top', from: 'halfGuard', role: 'top', to: 'kimura', ends: 'top', base: 0.22, cost: 14, kind: 'sub' },
+
+  // ----- ashi garami: the leg lock game (bottom = the fighter attacking the leg) -----
+  { id: 'og_ashi', name: 'Enter Single Leg X', from: 'openGuard', role: 'bottom', to: 'ashiGarami', ends: 'bottom', base: 0.46, cost: 10, kind: 'advance' },
+  { id: 'bf_ashi', name: 'Elevate into Single Leg X', from: 'butterflyGuard', role: 'bottom', to: 'ashiGarami', ends: 'bottom', base: 0.44, cost: 10, kind: 'advance' },
+  { id: 'hg_ashi', name: 'Knee Lever into the Legs', from: 'halfGuard', role: 'bottom', to: 'ashiGarami', ends: 'bottom', base: 0.38, cost: 11, kind: 'advance' },
+  { id: 'ashi_ankle', name: 'Straight Ankle Lock', from: 'ashiGarami', role: 'bottom', to: 'ankleLock', ends: 'top', base: 0.32, cost: 12, kind: 'sub' },
+  { id: 'ashi_heel', name: 'Heel Hook', from: 'ashiGarami', role: 'bottom', to: 'heelHook', ends: 'bottom', base: 0.3, cost: 13, kind: 'sub' },
+  { id: 'ashi_sweep', name: 'Come Up on Top', from: 'ashiGarami', role: 'bottom', to: 'openGuard', ends: 'top', base: 0.44, cost: 11, kind: 'sweep' },
+  { id: 'ashi_back', name: 'Leg Lock to the Back', from: 'ashiGarami', role: 'bottom', to: 'backControl', ends: 'top', base: 0.2, cost: 15, kind: 'advance' },
+  { id: 'ashi_release', name: 'Let Go to Open Guard', from: 'ashiGarami', role: 'bottom', to: 'openGuard', ends: 'bottom', base: 0.92, cost: 2, kind: 'neutral' },
+  { id: 'ashi_clear', name: 'Clear the Knee and Smash', from: 'ashiGarami', role: 'top', to: 'halfGuard', ends: 'top', base: 0.44, cost: 11, kind: 'escape' },
+  { id: 'ashi_stand', name: 'Stand and Step Out', from: 'ashiGarami', role: 'top', to: 'standing', ends: 'top', base: 0.46, cost: 10, kind: 'escape' },
+  { id: 'ashi_counter', name: 'Counter Ankle Lock', from: 'ashiGarami', role: 'top', to: 'ankleLock', ends: 'top', base: 0.2, cost: 12, kind: 'sub' },
 ];
 
 // Where a failed submission ends up. `prev` returns to the position it was
@@ -141,14 +227,20 @@ export const SUBS = {
   omoplata: { escape: 'prev' },
   nsChoke: { escape: 'prev' },
   kimuraGuard: { escape: { to: 'closedGuard', top: 'defender' } },
+  darce: { escape: 'prev' },
+  crucifixChoke: { escape: 'prev' },
+  heelHook: { escape: 'prev' },
+  armbarGuard: { escape: 'prev' },
 };
 
-export const GUARDS = ['closedGuard', 'halfGuard', 'openGuard', 'butterflyGuard', 'kimuraGrip', 'octopusGuard'];
+export const GUARDS = ['closedGuard', 'halfGuard', 'kneeShield', 'openGuard', 'deLaRiva', 'butterflyGuard', 'kimuraGrip', 'octopusGuard', 'ashiGarami'];
 // Guards where the bottom fighter is the one on the attack.
-export const BOTTOM_HELD = ['kimuraGrip', 'octopusGuard'];
-export const DOMINANT = ['sideControl', 'kneeOnBelly', 'mount', 'backControl', 'northSouth', 'turtle'];
+export const BOTTOM_HELD = ['kimuraGrip', 'octopusGuard', 'ashiGarami'];
+export const DOMINANT = ['sideControl', 'kesaGatame', 'kneeOnBelly', 'mount', 'backControl', 'crucifix', 'northSouth', 'turtle', 'frontHeadlock'];
+// Ending up here from the feet or from guard does not score a takedown or a sweep.
+export const NO_SCORE = ['backControl', 'turtle', 'frontHeadlock', 'crucifix'];
 // Positions that count as having passed the guard.
-export const PASSED = ['sideControl', 'kneeOnBelly', 'mount', 'northSouth'];
+export const PASSED = ['sideControl', 'kesaGatame', 'kneeOnBelly', 'mount', 'northSouth'];
 export const REST = { id: 'rest', name: 'Breathe and Base', cost: 0, kind: 'rest' };
 
 // How each technique unfolds: three captions (set-up, key movement, finish)
@@ -195,7 +287,7 @@ const FLOW = {
 
   rnc: { say: ['Win the hand fight', 'Slide under the chin', 'Lock it and squeeze'] },
   back_mount: { say: ['Follow the turn', 'Step over', 'Settle the mount'] },
-  snap_down: { say: ['Collar tie', 'Snap the head down', 'Sprawl on top'], via: [via('snapDown')] },
+  snap_down: { say: ['Collar tie', 'Snap the head down', 'Sprawl and wrap the head'], via: [via('snapDown')] },
   hip_bump: { say: ['Sit up into them', 'Bump the hips through', 'Roll up into mount'], via: [via('hipBump')] },
   omoplata: { say: ['Overhook the arm', 'Swing the leg over the shoulder', 'Sit up and lean forward'] },
   cg_butterfly: { say: ['Open the ankles', 'Sit up', 'Hooks inside the thighs'] },
@@ -254,5 +346,74 @@ const FLOW = {
   oct_pass: { say: ['Whizzer the arm', 'Backstep over the legs', 'Settle side control'], via: [via('kneeSlice')] },
   bf_hook_back: { say: ['Lift with the hook', 'Turn them as they post', 'Slide to the back'], via: [via('butterflyLift')] },
   bf_open: { say: ['Release the underhooks', 'Lie back', 'Feet on the hips'] },
+
+  single_leg: { say: ['Change levels', 'Pick up the leg', 'Run the pipe and put them down'], via: [via('singleLeg')] },
+  fhl_guillotine: { say: ['Slide the wrist under the chin', 'Lock the hands, elbow high', 'Sit to guard and arch'] },
+  fhl_darce: { say: ['Thread the arm under the armpit', 'Reach through behind the neck', 'Lock the biceps and sprawl'] },
+  fhl_go_behind: { say: ['Block the far arm', 'Spin around the corner', 'Hooks in'] },
+  fhl_turtle: { say: ['Keep the chest heavy', 'Circle to the side', 'Settle behind the hips'] },
+  fhl_guard: { say: ['Fight the choking wrist', 'Sit back and pull them in', 'Close the guard'] },
+  fhl_stand: { say: ['Hands on the hips', 'Step a foot up', 'Posture and peel the grip'] },
+  fhl_single: { say: ['Elbow tight, look up', 'Peek the head out the side', 'Come up on the leg'] },
+  turtle_fhl: { say: ['Stay chest to back', 'Spin toward the head', 'Wrap the chin'] },
+  bf_heist: { say: ['Collar tie from seated', 'Snap the head to the mat', 'Hip heist up on top'] },
+  turtle_crucifix: { say: ['Hook the near arm with a leg', 'Triangle the legs around it', 'Thread under the far arm'] },
+  back_crucifix: { say: ['They defend the neck', 'Step a leg over the near arm', 'Trap both arms wide'] },
+  crucifix_choke: { say: ['Roll them belly up', 'Arm around the open neck', 'Stretch them out and squeeze'] },
+  crucifix_back: { say: ['Let the arm go', 'Chest to back', 'Hooks in, seatbelt'] },
+  crucifix_free: { say: ['Clamp the elbow in', 'Circle the arm free', 'Tuck back into turtle'] },
+  crucifix_roll: { say: ['Walk the hips toward them', 'Roll over the trapped shoulder', 'Catch a leg'] },
+  back_armbar: { say: ['Trap the defending arm', 'Swing the leg over the head', 'Fall to the side and extend'] },
+  back_turtle: { say: ['Fight the hands', 'Kick off the bottom hook', 'Turn to the knees'] },
+  mount_sankaku: { say: ['Push one arm across', 'Slide the knee over the shoulder', 'Lock the legs and roll'] },
+  mount_side: { say: ['Feel the bridge coming', 'Step off to the side', 'Chest to chest'] },
+  kip_escape: { say: ['Hands on their hips', 'Kip the hips up under them', 'Scoop a leg into ashi garami'] },
+  sc_kesa: { say: ['Wrap the head', 'Sit through onto the hip', 'Clamp the near arm'] },
+  sc_darce: { say: ['They turn in with the underhook', 'Thread under the arm to the neck', 'Lock the biceps and sprawl'] },
+  sc_armbar: { say: ['Lift the far arm', 'Step around the head', 'Sit back and extend'] },
+  sc_ashi: { say: ['They push you away', 'Step through over a leg', 'Sit back into the legs'] },
+  sc_octopus: { say: ['Post on the triceps', 'Sit up beside them', 'Reach over the back'] },
+  kesa_arm_triangle: { say: ['Push the near arm across the face', 'Drop the head to trap it', 'Squeeze and walk around'] },
+  kesa_mount: { say: ['Keep the head wrapped', 'Step the rear leg over', 'Settle the mount'] },
+  kesa_back: { say: ['They turn away to escape', 'Stay chest to back', 'Hooks in'] },
+  kesa_side: { say: ['Let the head go', 'Turn the hips down', 'Chest to chest'] },
+  kesa_bridge: { say: ['Lock the hands around the waist', 'Bridge into them', 'Roll them over the shoulder'] },
+  kesa_backdoor: { say: ['Free the trapped elbow', 'Slide the hips out behind', 'Climb onto the back'] },
+  kesa_half: { say: ['Turn onto the side', 'Hook the rear leg', 'Lock the half guard'] },
+  cg_armbar: { say: ['Control the wrist and elbow', 'Foot on the hip, swing perpendicular', 'Leg over the head, hips up'] },
+  flower: { say: ['Hook under the knee', 'Swing the leg like a pendulum', 'Roll up into mount'], via: [via('pendulum')] },
+  kimura_armbar: { say: ['They straighten the arm to defend', 'Swing the leg over the head', 'Hips up and extend'] },
+  og_dlr: { say: ['Grip the ankle', 'Wrap the leg around the outside', 'Hook the instep inside the thigh'] },
+  berimbolo: { say: ['Sit them down with the hook', 'Invert and spin under', 'Climb onto the back'], via: [via('bolo')] },
+  dlr_sweep: { say: ['Grip the ankle and the sleeve', 'Kick the far hip, pull the ankle', 'Come up on top'], via: [via('tripodSweep')] },
+  dlr_ashi: { say: ['Lift with the hook', 'Spin under the leg', 'Lock the legs around it'] },
+  dlr_open: { say: ['Unhook the leg', 'Feet on the hips', 'Reset the grips'] },
+  dlr_leg_drag: { say: ['Peel the hook off the thigh', 'Drag the leg across', 'Drop the chest to side control'], via: [via('torreando')] },
+  dlr_knee_cut: { say: ['Turn the knee out', 'Cut across the thigh', 'Meet the knee shield'] },
+  dlr_clear: { say: ['Grip the hooking foot', 'Kick the leg back', 'Square up'] },
+  hg_knee_shield: { say: ['Turn onto the side', 'Slide the knee across the chest', 'Frame on the collar'] },
+  ks_sweep: { say: ['Dive under for the underhook', 'Come up to the knees', 'Drive them over'], via: [via('dogfight')] },
+  ks_kimura: { say: ['They post a hand', 'Sit up over the shoulder', 'Lock the figure-four'] },
+  ks_ashi: { say: ['Scoop under the free leg', 'Swing the hips underneath', 'Lock the legs around it'] },
+  ks_back: { say: ['Drag the arm across the shield', 'Hip out behind the elbow', 'Hooks in'] },
+  ks_butterfly: { say: ['Drop the shield foot inside', 'Sit up', 'Hooks inside the thighs'] },
+  ks_half: { say: ['Lower the knee', 'Lie back', 'Clamp the leg'] },
+  ks_knee_cut: { say: ['Pin the shield knee down', 'Cut the knee across', 'Free the foot'], via: [via('kneeSlice')] },
+  ks_smash: { say: ['Drive the knee to the mat', 'Chest to chest', 'Crossface'] },
+  ks_darce: { say: ['They reach for the underhook', 'Thread under the arm to the neck', 'Lock the biceps and sprawl'] },
+  ks_back_away: { say: ['Push off the shield', 'Pull the leg free', 'Stand in their open guard'] },
+  hg_darce: { say: ['They dig the underhook', 'Thread under the arm to the neck', 'Lock the biceps and sprawl'] },
+  hg_kimura: { say: ['Pin the far wrist', 'Figure-four grip', 'Lift the elbow and crank'] },
+  og_ashi: { say: ['Foot on the hip', 'Thread the other leg between theirs', 'Hug the ankle'] },
+  bf_ashi: { say: ['Lift with one hook', 'Slide the hips under', 'Lock the legs around the leg'] },
+  hg_ashi: { say: ['Lever the knee outward', 'Swing the hips under', 'Lock the legs around the leg'] },
+  ashi_ankle: { say: ['Forearm under the Achilles', 'Fall to the hip', 'Arch and extend'] },
+  ashi_heel: { say: ['Turn the knee inward', 'Catch the heel in the elbow', 'Clasp the hands and rotate'] },
+  ashi_sweep: { say: ['Kick the hip away', 'Sit up on the ankle', 'Come up on top'] },
+  ashi_back: { say: ['They turn away to escape', 'Follow the hips', 'Hooks in'] },
+  ashi_release: { say: ['Open the legs', 'Feet on the hips', 'Reset the grips'] },
+  ashi_clear: { say: ['Push the top knee down', 'Slide the knee free', 'Drop the weight on them'] },
+  ashi_stand: { say: ['Fight the grip on the ankle', 'Stand up tall', 'Step the leg out'] },
+  ashi_counter: { say: ['Grab their near foot', 'Forearm under the Achilles', 'Lean back first'] },
 };
 for (const t of TECHS) Object.assign(t, { say: ['Set up', 'Move', 'Finish'], via: [] }, FLOW[t.id]);

@@ -289,3 +289,29 @@ body:has(#viewMenu:not(.hidden)) #prompt, body:has(#learn:not(.hidden)) #prompt,
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Learn panel: tabs and the systems browser */
+#learnTabs { display: flex; gap: 4px; margin-top: 10px; }
+#learnTabs button { flex: 1; min-height: 34px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: var(--dim); font: 600 12px var(--body); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+#learnTabs button[aria-selected="true"] { color: var(--text); border-color: var(--gold); background: rgba(255, 240, 220, 0.08); }
+#learnBody .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 2px; }
+#learnBody .chips span { width: 100%; font-size: 10px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+#learnBody .chips button { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 240, 220, 0.06); color: var(--text); font: 12.5px var(--body); cursor: pointer; }
+#learnBody .chips button:hover, .syshead:hover { border-color: var(--gold); }
+.sys { border-top: 1px solid var(--line); }
+.sys.open { padding-bottom: 12px; }
+.syshead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 10px 2px; border: 1px solid transparent; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.syshead b { font: 600 17px var(--display, inherit); letter-spacing: .04em; }
+.syshead small { color: var(--dim); font: 11.5px var(--body); white-space: nowrap; }
+.syshead small i { font-style: normal; color: var(--gold); }
+.sys.open .syshead b { color: var(--gold); }
+.sys h6 { margin-top: 12px; }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0 6px 10px; border-left: 2px solid var(--line); }
+.srow.now { border-left-color: var(--gold); }
+.srow b { display: block; font: 600 14px var(--body); color: var(--text); }
+.srow small { color: var(--dim); font: 11.5px var(--body); }
+.srow em { flex-shrink: 0; font: 10px var(--body); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.srow button { flex-shrink: 0; min-height: 30px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255, 240, 220, 0.06); color: var(--text); font: 600 11px var(--body); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+.srow button:hover { border-color: var(--gold); color: var(--gold); }
+#learnBody a.study { display: block; margin-top: 14px; padding: 9px 12px; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 3px; background: rgba(255, 240, 220, 0.06); color: var(--text); text-decoration: none; font: 13.5px/1.35 var(--body); }
+#learnBody a.study small { display: block; margin-top: 2px; color: var(--dim); font-size: 11.5px; }

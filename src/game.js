@@ -1,6 +1,6 @@
 import { Rig, BELTS } from './fighter.js';
 import { rigFor, POSES } from './poses.js';
-import { TECHS, SUBS, GUARDS, DOMINANT, PASSED, BOTTOM_HELD, REST } from './techniques.js';
+import { TECHS, SUBS, GUARDS, DOMINANT, PASSED, BOTTOM_HELD, NO_SCORE, REST } from './techniques.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // A hold that is neither finished nor escaped in this long burns out the
@@ -12,12 +12,13 @@ const OPP = 1;
 // How dominant each position is for whoever holds it, and which submissions
 // are attacked from the bottom slot of their pose.
 const VALUE = {
-  standing: 0, openGuard: 0.3, butterflyGuard: 0.3, closedGuard: 0.4, octopusGuard: 0.6, kimuraGrip: 0.9, halfGuard: 1, turtle: 1.5, sideControl: 2,
-  northSouth: 2.2, kneeOnBelly: 2.5, mount: 3, backControl: 4,
+  standing: 0, openGuard: 0.3, deLaRiva: 0.3, butterflyGuard: 0.3, closedGuard: 0.4, octopusGuard: 0.6, kneeShield: 0.6, kimuraGrip: 0.9, ashiGarami: 0.9,
+  halfGuard: 1, turtle: 1.5, frontHeadlock: 1.7, sideControl: 2, kesaGatame: 2.1, northSouth: 2.2, kneeOnBelly: 2.5, mount: 3, crucifix: 3.5, backControl: 4,
   armbar: 5, americana: 5, kimura: 5, rnc: 5, triangle: 5, guillotine: 5,
   armTriangle: 5, bowAndArrow: 5, collarChoke: 5, ankleLock: 5, omoplata: 5, nsChoke: 5, kimuraGuard: 5,
+  darce: 5, crucifixChoke: 5, heelHook: 5, armbarGuard: 5,
 };
-const BOTTOM_ATTACK = ['triangle', 'guillotine', 'omoplata', 'kimuraGuard', ...BOTTOM_HELD];
+const BOTTOM_ATTACK = ['triangle', 'guillotine', 'omoplata', 'kimuraGuard', 'heelHook', 'armbarGuard', ...BOTTOM_HELD];
 
 // How the opponent likes to fight: a multiplier on how much they value each kind of technique.
 export const STYLES = {
@@ -99,6 +100,7 @@ export class Game {
     this.result = null;
     this.idleT = 0;
     this.aiT = 4;
+    this.queued = null;
     for (const f of this.f) {
       f.tapping = false;
       f.struggle = 0;
@@ -170,8 +172,8 @@ export class Game {
     const role = this.roleOf(fid);
     const to = tech.to;
     const fl = this.side[fid].flags;
-    if (from === 'standing' && to !== 'backControl' && to !== 'turtle') out.push(['Takedown', 2]);
-    if (role === 'bottom' && GUARDS.includes(from) && to !== 'backControl') out.push(['Sweep', 2]);
+    if (from === 'standing' && !NO_SCORE.includes(to)) out.push(['Takedown', 2]);
+    if (role === 'bottom' && GUARDS.includes(from) && !NO_SCORE.includes(to)) out.push(['Sweep', 2]);
     if (role === 'top' && GUARDS.includes(from) && PASSED.includes(to)) out.push(['Guard pass', 3]);
     if (to === 'mount' && !fl.mount) out.push(['Mount', 4]);
     if (to === 'backControl' && !fl.back) out.push(['Back control', 4]);
@@ -671,6 +673,19 @@ export class Game {
     this.after = null;
   }
 
+  // Drill mode: set up the position a technique starts from, then perform it.
+  showTech(id) {
+    const t = TECHS.find((x) => x.id === id);
+    if (!t || this.mode !== 'drill' || this.phase !== 'idle') return false;
+    const there = this.pos.id === t.from && (t.role === 'any' || this.roleOf(PLAYER) === t.role);
+    if (!there) {
+      if (t.from === 'standing') this.resetStanding();
+      else this.jumpTo(t.from, t.role !== 'bottom');
+    }
+    this.queued = id;
+    return true;
+  }
+
   resetStanding() {
     if (this.phase !== 'idle') return;
     const sign = this.pickSign('standing', this.pos.topId);
@@ -778,7 +793,11 @@ export class Game {
     switch (this.phase) {
       case 'idle':
         this.idleT += dt;
-        if (spar && this.aiT <= 0 && this.idleT > 0.35) this.aiAct();
+        if (this.queued && this.idleT > 0.7) {
+          const id = this.queued;
+          this.queued = null;
+          this.attempt(PLAYER, id);
+        } else if (spar && this.aiT <= 0 && this.idleT > 0.35) this.aiAct();
         else if (this.mode === 'turns' && this.turn === OPP && this.idleT > 1.0) this.aiAct();
         else if (this.mode === 'demo' && this.idleT > 1.3) this.demoAct();
         break;
