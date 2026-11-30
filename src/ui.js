@@ -43,7 +43,6 @@ export class UI {
     this.resultShown = false;
     this.techButtons = [];
     this.shownPts = [0, 0];
-    this.sfx = null;
     this.actSig = '';
     this.threatSig = '';
 
@@ -65,13 +64,12 @@ export class UI {
         }
       };
     }
-    $('btnView').onclick = () => $('viewMenu').classList.toggle('hidden');
+    this.panel = null;
+    this.manualPause = false;
+    this.watchingDemo = false;
+    $('btnView').onclick = () => this.setPanel(this.panel === 'view' ? null : 'view');
     this.tags = [$('tag0'), $('tag1')];
 
-    this.bindSeg('optMode', 'mode');
-    this.bindSeg('optBelt', 'belt');
-    this.bindSeg('optTime', 'duration', Number);
-    this.bindSeg('optStyle', 'style');
     // Drill: jump straight to any position
     const jump = $('jumpPos');
     for (const [id, label] of LADDER) {
@@ -93,19 +91,20 @@ export class UI {
     for (const b of document.querySelectorAll('#camRow button')) {
       b.onclick = () => this.onCamera && this.onCamera(b.dataset.cam);
     }
-    $('btnStart').onclick = () => this.startMatch();
     $('btnRematch').onclick = () => this.startMatch();
     $('btnReview').onclick = () => this.enterReview();
     $('btnTree').onclick = () => this.toggleTree();
     $('btnLearn').onclick = () => this.toggleLearn();
-    this.learnOpen = false;
+    $('closeLearn').onclick = () => this.toggleLearn(false);
+    $('closeTree').onclick = () => this.toggleTree(false);
+    $('leaveDemo').onclick = () => this.showMenu();
     this.learnSig = '';
     this.hi = 0;
     this.infoSig = '';
     this.promptSig = '';
-    $('promptBtns').addEventListener('pointerdown', (e) => {
+    $('promptBtns').addEventListener('click', (e) => {
       const b = e.target.closest('button');
-      if (!b) return;
+      if (!b || game.paused) return;
       e.stopPropagation();
       e.preventDefault();
       if (b.dataset.react) game.react(b.dataset.react === 'defend');
@@ -122,7 +121,6 @@ export class UI {
     };
     $('revTree').addEventListener('click', pickStep);
     $('revGraph').addEventListener('click', pickStep);
-    this.treeOpen = false;
     this.treeSig = '';
     this.reviewing = false;
     this.sel = -1;
@@ -131,13 +129,8 @@ export class UI {
     $('btnMenu').onclick = () => this.showMenu();
     $('btnSwitch').onclick = () => game.switchRoles();
     $('btnStand').onclick = () => game.resetStanding();
-    $('btnSound').onclick = () => {
-      if (!this.sfx) return;
-      this.sfx.unlock();
-      this.sfx.setMuted(!this.sfx.muted);
-      this.syncSound();
-    };
     $('prompt').addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || game.paused) return;
       e.preventDefault();
       game.press();
     });
@@ -154,6 +147,14 @@ export class UI {
 
     window.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!$('menu').classList.contains('hidden') || !$('result').classList.contains('hidden')) return;
+      if (this.watchingDemo) {
+        if (e.code === 'Escape') this.showMenu();
+        return;
+      }
+      const interactive = e.target.closest?.('button, input, select, a, summary');
+      if (interactive && (e.code === 'Space' || e.code === 'Enter')) return;
+      if (interactive?.matches('select, input') && e.code !== 'Escape') return;
       if (this.reviewing) {
         if (e.code === 'ArrowLeft') this.reviewSelect(this.sel - 1);
         else if (e.code === 'ArrowRight') this.reviewSelect(this.sel + 1);
@@ -163,6 +164,14 @@ export class UI {
         e.preventDefault();
         return;
       }
+      if (game.mode === 'demo') return;
+      if (!e.repeat) {
+        if (e.key.toLowerCase() === 'l') return this.toggleLearn();
+        if (e.key.toLowerCase() === 't') return this.toggleTree();
+        if (e.code === 'Escape' && this.panel) return this.setPanel(null);
+        if (e.key.toLowerCase() === 'p' || e.code === 'Escape') return this.setPaused(!game.paused);
+      }
+      if (game.paused || this.panel || game.phase === 'over') return;
       if (game.mode === 'turns' && !e.repeat) {
         // turn by turn: answer an attack, or pick an effort in a submission
         if (game.phase === 'windup' && game.w && game.w.react) {
@@ -179,13 +188,18 @@ export class UI {
       }
       if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
         const n = this.techButtons.length + (this.restButton ? 1 : 0);
-        if (n && game.mode !== 'demo') {
+        if (n && game.canAct(PLAYER)) {
           this.hi = (this.hi + (e.code === 'ArrowDown' ? 1 : n - 1)) % n;
+          const next = this.techButtons[this.hi] || this.restButton;
+          if (next) {
+            next.el.focus({ preventScroll: true });
+            next.el.scrollIntoView({ block: 'nearest' });
+          }
           e.preventDefault();
         }
         return;
       }
-      if (e.code === 'Enter' && $('menu').classList.contains('hidden') && game.mode !== 'demo' && !e.repeat) {
+      if (e.code === 'Enter' && !e.repeat) {
         const b = this.techButtons[this.hi] || this.restButton;
         if (b) game.attempt(PLAYER, b.tech.id);
         return;
@@ -195,16 +209,7 @@ export class UI {
         if (!e.repeat) game.press();
         return;
       }
-      if (!e.repeat && game.mode !== 'demo' && $('menu').classList.contains('hidden')) {
-        if (e.key === 'l' || e.key === 'L') return this.toggleLearn();
-        if (e.key === 't' || e.key === 'T') return this.toggleTree();
-        if (e.key === 'p' || e.key === 'P' || e.code === 'Escape') return this.setPaused(!game.paused);
-      }
-      if (e.code === 'Enter' && !$('menu').classList.contains('hidden')) {
-        this.startMatch();
-        return;
-      }
-      if (e.repeat || game.mode === 'demo') return;
+      if (e.repeat) return;
       if (e.key >= '1' && e.key <= '9') {
         const b = this.techButtons[Number(e.key) - 1];
         if (b) game.attempt(PLAYER, b.tech.id);
@@ -212,27 +217,6 @@ export class UI {
         game.attempt(PLAYER, 'rest');
       }
     });
-  }
-
-  bindSeg(id, key, cast = (v) => v) {
-    const el = $(id);
-    el.addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      for (const x of el.children) x.classList.toggle('on', x === b);
-      this.opts[key] = cast(b.dataset.v);
-      if (key === 'mode') {
-        $('optTime').style.opacity = this.opts.mode === 'drill' ? 0.35 : 1;
-        const turns = this.opts.mode === 'turns';
-        $('optTime').children[0].textContent = turns ? '16 turns' : '2:00';
-        $('optTime').children[1].textContent = turns ? '30 turns' : '5:00';
-        $('optStyle').style.opacity = this.opts.mode === 'drill' ? 0.35 : 1;
-      }
-    });
-  }
-
-  syncSound() {
-    $('btnSound').textContent = this.sfx && this.sfx.muted ? 'Sound off' : 'Sound on';
   }
 
   // Called by the renderer each frame with the screen position above a fighter's head.
@@ -259,50 +243,56 @@ export class UI {
 
   // ----- pause and the live match tree -----
 
-  setPaused(on) {
+  get treeOpen() { return this.panel === 'tree'; }
+  get learnOpen() { return this.panel === 'learn'; }
+
+  syncPause() {
     const g = this.game;
-    if (g.mode !== 'spar' || g.phase === 'over') on = false;
-    g.paused = on;
-    $('paused').classList.toggle('hidden', !on);
-    $('btnPause').textContent = on ? 'Resume' : 'Pause';
-    if (!on && this.treeOpen) this.toggleTree(false);
+    g.paused = (this.manualPause || Boolean(this.panel)) && g.phase !== 'over' && g.mode !== 'demo';
+    $('paused').classList.toggle('hidden', !g.paused || Boolean(this.panel));
+    $('btnPause').textContent = g.paused ? 'Resume' : 'Pause';
+  }
+
+  setPaused(on) {
+    this.manualPause = on;
+    if (!on && this.panel) this.setPanel(null);
+    this.syncPause();
+  }
+
+  setPanel(name) {
+    const previous = this.panel;
+    this.panel = name;
+    const panels = [
+      ['view', 'viewMenu', 'btnView'], ['tree', 'treeDrawer', 'btnTree'], ['learn', 'learn', 'btnLearn'],
+    ];
+    for (const [key, id, trigger] of panels) {
+      const open = key === name;
+      $(id).classList.toggle('hidden', !open);
+      $(trigger).setAttribute('aria-expanded', String(open));
+      if (key === previous && !name) $(trigger).focus({ preventScroll: true });
+    }
+    document.body.classList.toggle('tree-open', this.treeOpen);
+    this.syncPause();
+    if (this.treeOpen) {
+      this.treeSig = '';
+      $('treeNote').textContent = 'Decisions and available options. Play is paused.';
+      this.refreshTree();
+      $('closeTree').focus();
+    }
+    if (this.learnOpen) {
+      this.learnSig = '';
+      this.refreshLearn();
+      $('closeLearn').focus();
+    }
+    if (name === 'view') $('viewMenu').querySelector('input').focus();
   }
 
   toggleTree(open = !this.treeOpen) {
-    const g = this.game;
-    this.treeOpen = open;
-    $('treeDrawer').classList.toggle('hidden', !open);
-    document.body.classList.toggle('tree-open', open);
-    $('btnTree').textContent = open ? 'Close tree' : 'Tree';
-    this.treeSig = '';
-    if (open && this.learnOpen) this.toggleLearn(false);
-    if (g.live) {
-      // reading the tree should not cost you the match
-      g.paused = open && g.phase !== 'over';
-      $('paused').classList.toggle('hidden', !g.paused || g.mode === 'turns');
-      $('btnPause').textContent = g.paused ? 'Resume' : 'Pause';
-      $('treeNote').textContent = 'The match is paused while the tree is open.';
-    } else {
-      $('treeNote').textContent = 'Every decision so far, with the options that were on the table.';
-    }
-    if (open) this.refreshTree();
+    if (open || this.treeOpen) this.setPanel(open ? 'tree' : null);
   }
 
-  // ----- learn panel: what this position is, what you can do from it, and where to watch it taught -----
-
   toggleLearn(open = !this.learnOpen) {
-    const g = this.game;
-    if (open && this.treeOpen) this.toggleTree(false);
-    this.learnOpen = open;
-    $('learn').classList.toggle('hidden', !open);
-    $('btnLearn').textContent = open ? 'Close' : 'Learn';
-    this.learnSig = '';
-    if (g.live) {
-      g.paused = open && g.phase !== 'over';
-      $('paused').classList.toggle('hidden', !g.paused || g.mode === 'turns');
-      $('btnPause').textContent = g.paused ? 'Resume' : 'Pause';
-    }
-    if (open) this.refreshLearn();
+    if (open || this.learnOpen) this.setPanel(open ? 'learn' : null);
   }
 
   refreshLearn() {
@@ -352,6 +342,7 @@ export class UI {
     const g = this.game;
     if (!g.history.length) return;
     this.reviewing = true;
+    $('hud').inert = false;
     this.toggleTree(false);
     this.toggleLearn(false);
     document.body.classList.add('review');
@@ -363,6 +354,7 @@ export class UI {
     $('revSummary').textContent = f ? `${f.title}. ${f.detail} Click any step, or use the arrow keys.` : 'Click any step, or use the arrow keys.';
     this.actSig = 'x';
     this.reviewSelect(0);
+    $('revPlay').focus();
   }
 
   reviewSelect(i) {
@@ -375,6 +367,8 @@ export class UI {
     const el = tree.querySelector('.sel');
     if (el) el.scrollIntoView({ block: 'center' });
     $('revStep').textContent = `Step ${this.sel + 1} of ${h.length}`;
+    $('revPrev').disabled = this.sel === 0;
+    $('revNext').disabled = this.sel === h.length - 1;
     this.game.reviewShow(h[this.sel], true);
     if (this.onReview) this.onReview();
   }
@@ -387,7 +381,9 @@ export class UI {
     $('tags').classList.add('hidden');
     $('action').classList.add('hidden');
     this.actSig = '';
+    $('hud').inert = true;
     $('result').classList.remove('hidden');
+    $('btnReview').focus();
   }
 
   refreshAction() {
@@ -437,21 +433,38 @@ export class UI {
       : `<div>${g.sub ? (g.sub.fid === OPP ? 'Finish the submission' : 'Escape the submission') : 'Nothing'}</div>`;
   }
 
+  watchDemo() {
+    this.game.startDemo();
+    this.watchingDemo = true;
+    $('menu').classList.add('hidden');
+    $('leaveDemo').classList.remove('hidden');
+    $('leaveDemo').focus();
+  }
+
   showMenu() {
+    const wasDemo = this.watchingDemo;
+    this.watchingDemo = false;
+    this.final = null;
+    this.manualPause = false;
+    this.setPanel(null);
+    $('leaveDemo').classList.add('hidden');
     if (this.reviewing) this.exitReview();
-    this.toggleTree(false);
-    this.toggleLearn(false);
     $('turn').classList.add('hidden');
     $('paused').classList.add('hidden');
     $('tags').classList.add('hidden');
-    $('viewMenu').classList.add('hidden');
     this.game.startDemo();
     $('menu').classList.remove('hidden');
     $('result').classList.add('hidden');
     $('hud').classList.add('hidden');
+    $(wasDemo ? 'watchDemo' : 'btnStart').focus({ preventScroll: true });
   }
 
   startMatch() {
+    if (this.reviewing) this.exitReview();
+    this.watchingDemo = false;
+    this.manualPause = false;
+    this.setPanel(null);
+    $('hud').inert = false;
     $('menu').classList.add('hidden');
     $('result').classList.add('hidden');
     $('hud').classList.remove('hidden');
@@ -460,24 +473,25 @@ export class UI {
     this.ladderSig = '';
     this.actSig = 'x';
     this.threatSig = 'x';
-    if (this.reviewing) this.exitReview();
-    this.toggleTree(false);
     this.final = null;
     this.resultShown = false;
     this.shownPts = [0, 0];
-    this.toggleLearn(false);
+    for (const id of ['p0', 'p1']) {
+      $(id).textContent = '0';
+      $(id).classList.remove('pop');
+    }
     this.game.start({ ...this.opts, turns: this.opts.duration === 120 ? 16 : 30 });
     if (this.onStart) this.onStart();
     this.lastEvent = 0;
     this.lastFlash = this.game.flashSeq;
     const drill = this.opts.mode === 'drill';
-    $('btnSwitch').classList.toggle('hidden', !drill);
-    $('btnStand').classList.toggle('hidden', !drill);
-    $('jumpPos').classList.toggle('hidden', !drill);
+    $('drillTools').classList.toggle('hidden', !drill);
+    document.body.classList.toggle('drilling', drill);
     $('clock').classList.toggle('drill', drill);
+    $('clock').classList.remove('late');
+    this.syncPause();
     $('n1').textContent = 'Opponent';
     $('b1').textContent = `Blue gi · ${BELTS[this.opts.belt].name.toLowerCase()} belt`;
-    this.syncSound();
   }
 
   buildActions() {
@@ -499,7 +513,7 @@ export class UI {
       el.onclick = () => g.attempt(PLAYER, tech.id);
       box.appendChild(el);
       const b = { el, tech, pct: el.querySelector('.tc') };
-      el.onpointerenter = () => {
+      el.onfocus = el.onpointerenter = () => {
         const all = this.restButton ? [...this.techButtons, this.restButton] : this.techButtons;
         const i = all.indexOf(b);
         if (i >= 0) this.hi = i;
@@ -510,12 +524,13 @@ export class UI {
     this.restButton = g.live ? add(REST, 'R') : null;
     this.hi = 0;
     this.infoSig = '';
+    box.scrollTop = 0;
     this.refreshActions();
   }
 
   refreshActions() {
     const g = this.game;
-    const can = g.canAct(PLAYER);
+    const can = !g.paused && g.canAct(PLAYER);
     const S = g.side[PLAYER];
     for (const b of this.techButtons) {
       b.el.disabled = !can || (g.live && S.stamina < b.tech.cost);
@@ -628,6 +643,11 @@ export class UI {
       turnEl.className = g.turn === PLAYER ? 'you' : 'opp';
       turnEl.textContent = g.turn === PLAYER ? 'Your turn' : "Opponent's turn";
     }
+    if (g.mode === 'drill') {
+      const idle = g.phase === 'idle' && !g.paused;
+      $('jumpPos').disabled = !idle;
+      $('btnSwitch').disabled = $('btnStand').disabled = !idle || g.pos.id === 'standing';
+    }
     this.refreshLearn();
     const pt = g.positionText();
     $('posLabel').textContent = pt.label;
@@ -669,7 +689,7 @@ export class UI {
     } else if (g.phase === 'windup' && g.w.fid === OPP && g.live) {
       prompt.className = g.w.defended ? 'glass defend safe' : 'glass defend';
       $('promptTitle').textContent = g.w.defended ? 'Defending' : `Incoming: ${g.w.tech.name}`;
-      $('promptText').innerHTML = g.w.defended ? 'You saw it coming' : g.mode === 'turns' ? 'Here it comes' : 'Press <kbd>Space</kbd> to defend';
+      $('promptText').innerHTML = g.w.defended ? 'You saw it coming' : g.mode === 'turns' ? 'Here it comes' : 'Tap here or press <kbd>Space</kbd> to defend';
       $('promptBar').style.width = `${Math.max(0, 1 - g.w.t / g.w.dur) * 100}%`;
     } else if ((g.phase === 'sub' || g.phase === 'hold') && g.sub) {
       const atk = g.sub.fid === PLAYER;
@@ -685,7 +705,7 @@ export class UI {
         $('promptText').innerHTML =
           g.mode === 'drill'
             ? 'Applying the finish'
-            : `Mash <kbd>Space</kbd> to ${atk ? 'finish it' : 'escape'} &nbsp;·&nbsp; ${Math.max(0, Math.ceil(SUB_LIMIT - g.sub.t))}s`;
+            : `Tap here or press <kbd>Space</kbd> repeatedly to ${atk ? 'finish it' : 'escape'} &nbsp;·&nbsp; ${Math.max(0, Math.ceil(SUB_LIMIT - g.sub.t))}s`;
       }
       $('promptBar').style.width = `${Math.max(0, Math.min(100, g.sub.meter))}%`;
     } else {
@@ -746,7 +766,10 @@ export class UI {
     $('resDetail').textContent = f.detail;
     $('resYou').textContent = f.score[0];
     $('resOpp').textContent = f.score[1];
+    this.setPanel(null);
+    $('hud').inert = true;
     $('result').classList.remove('hidden');
+    $('btnReview').focus();
   }
 
   clock(s) {

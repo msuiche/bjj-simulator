@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Jiu-Jitsu Simulator</title>
-<link rel="icon" href="data:," />
+<meta name="theme-color" content="#141516" />
+<link rel="icon" href="/lobby/mark.svg" />
+<link rel="preload" href="/lobby/barlow-condensed-800-italic.woff" as="font" type="font/woff" crossorigin />
 <style>
   :root {
     --ink: #0d0a08;
@@ -265,23 +267,10 @@
   #prompt.safe .bar i { background: var(--good); box-shadow: 0 0 14px var(--good); }
   #prompt.pulse { transform: translateX(-50%) scale(1.025); }
 
-  /* Title screen: panel on the left, the dojo live behind it */
-  #menu { position: fixed; inset: 0; display: flex; align-items: center; padding: 0 clamp(18px, 5vw, 80px); background: linear-gradient(90deg, rgba(8, 6, 4, 0.82) 0%, rgba(8, 6, 4, 0.5) 34%, rgba(8, 6, 4, 0) 62%); }
-  #menu .panel { width: 430px; max-width: 100%; }
-  #menu .kicker { font-size: 12px; letter-spacing: 0.34em; text-transform: uppercase; color: var(--gold); }
-  #menu h1 { margin: 8px 0 0; font-size: clamp(46px, 6.2vw, 78px); line-height: 0.92; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
-  #menu p { margin: 16px 0 0; max-width: 380px; color: #cfc5b6; font: 15px/1.5 var(--body); }
-  label.opt { display: block; margin: 16px 0 7px; font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); }
-  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
-  .seg button { flex: 1; min-width: 68px; padding: 9px 8px; background: rgba(18, 14, 11, 0.5); border: 1px solid var(--line); border-radius: 3px; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: border-color 0.15s, background 0.15s; }
-  .seg button:hover { border-color: rgba(227, 176, 75, 0.6); }
-  .seg button.on { border-color: var(--gold); background: rgba(227, 176, 75, 0.2); }
-  .seg button i { display: block; height: 5px; margin-bottom: 6px; border-radius: 1px; }
   .go { width: 100%; margin-top: 26px; padding: 14px; background: var(--gold); color: var(--ink); border: 0; border-radius: 3px; font-size: 20px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; transition: filter 0.15s, transform 0.08s; }
   .go:hover { filter: brightness(1.1); }
   .go:active { transform: translateY(1px); }
   .go.alt { margin-top: 8px; background: none; color: var(--text); border: 1px solid var(--line); font-size: 14px; }
-  .keys { margin-top: 20px; font: 13px/1.9 var(--body); color: var(--dim); }
 
   #result { position: fixed; inset: 0; display: grid; place-items: center; padding: 18px; background: radial-gradient(ellipse at center, rgba(8, 6, 4, 0.45), rgba(8, 6, 4, 0.82)); animation: fade 0.5s ease-out; }
   @keyframes fade { from { opacity: 0; } }
@@ -304,12 +293,28 @@
     #prompt { bottom: auto; top: 186px; }
     #toolbar { top: 122px; }
     .row { grid-template-columns: 6px 112px 28px 48px; }
-    #menu { background: rgba(8, 6, 4, 0.72); }
   }
 </style>
+<link rel="stylesheet" href="/src/interface.css" />
 </head>
 <body>
-<canvas id="scene"></canvas>
+<svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="i-spar" viewBox="0 0 24 24"><path d="m14 2-10 12h7l-1 8 10-13h-7z"/></symbol>
+    <symbol id="i-turns" viewBox="0 0 24 24"><path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4 4m-4-4 4-4"/></symbol>
+    <symbol id="i-drill" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7m1-13v6h-6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+  </defs>
+</svg>
+<canvas id="scene" aria-label="3D dojo"></canvas>
 
 <div id="hud" class="hidden">
   <div id="scoreboard" class="glass">
@@ -318,14 +323,14 @@
         <span class="chip"></span>
         <div class="who"><div class="name" id="n0">You</div><div class="belt" id="b0">White gi · blue belt</div></div>
         <span class="adv" id="a0" title="Advantages">0</span>
-        <span class="pts" id="p0">0</span>
+        <span class="pts" title="Points" id="p0">0</span>
         <div class="stam" title="Stamina"><i id="s0"></i></div>
       </div>
       <div class="row opp">
         <span class="chip"></span>
         <div class="who"><div class="name" id="n1">Opponent</div><div class="belt" id="b1">White belt</div></div>
         <span class="adv" id="a1" title="Advantages">0</span>
-        <span class="pts" id="p1">0</span>
+        <span class="pts" title="Points" id="p1">0</span>
         <div class="stam" title="Stamina"><i id="s1"></i></div>
       </div>
     </div>
@@ -334,14 +339,16 @@
 
   <div id="position" class="glass"><b id="posLabel">Standing</b><span id="posDetail">Neutral</span></div>
 
-  <div id="toolbar">
-    <select id="jumpPos" class="glass hidden" title="Jump to a position"><option value="">Go to position…</option></select>
-    <button id="btnSwitch" class="glass hidden">Switch roles</button>
-    <button id="btnStand" class="glass hidden">Reset standing</button>
-    <button id="btnLearn" class="glass" title="Learn this position (L)">Learn</button>
-    <button id="btnTree" class="glass" title="Match tree (T)">Tree</button>
+  <div id="toolbar" role="group" aria-label="Match controls">
+    <div id="drillTools" class="hidden">
+      <select id="jumpPos" aria-label="Jump to position" class="glass" title="Jump to a position"><option value="">Go to position…</option></select>
+      <button id="btnSwitch" class="glass">Switch roles</button>
+      <button id="btnStand" class="glass">Reset standing</button>
+    </div>
+    <button id="btnLearn" aria-controls="learn" aria-expanded="false" class="glass" title="Learn this position (L)">Learn</button>
+    <button id="btnTree" aria-controls="treeDrawer" aria-expanded="false" class="glass" title="Match tree (T)">Tree</button>
     <button id="btnPause" class="glass" title="Pause (P)">Pause</button>
-    <button id="btnView" class="glass">View</button>
+    <button id="btnView" aria-controls="viewMenu" aria-expanded="false" class="glass">View</button>
     <button id="btnSound" class="glass">Sound on</button>
     <button id="btnMenu" class="glass">Menu</button>
   </div>
@@ -363,7 +370,7 @@
   </div>
 
   <div id="treeDrawer" class="glass hidden">
-    <div class="panelhead"><h3>Match tree</h3><p id="treeNote">Every decision so far, with the options that were on the table.</p></div>
+    <div class="panelhead"><h3>Match tree</h3><button id="closeTree" class="drawer-close" aria-label="Close match tree"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button><p id="treeNote">Every decision so far, with the options that were on the table.</p></div>
     <div class="graph" id="treeGraph"></div>
     <div class="tree" id="treeList"></div>
   </div>
@@ -371,7 +378,7 @@
   <div id="turn" class="hidden"></div>
   <div id="techInfo" class="glass hidden"></div>
   <div id="learn" class="glass hidden">
-    <div class="panelhead"><h3>Learn</h3><p>What this position is, what you can do from it, and where to watch it taught.</p></div>
+    <div class="panelhead"><h3>Learn</h3><button id="closeLearn" class="drawer-close" aria-label="Close Learn"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button><p>What this position is, what you can do from it, and where to watch it taught.</p></div>
     <div id="learnBody"></div>
   </div>
 
@@ -391,47 +398,88 @@
   <div class="tag opp" id="tag1"><b>OPPONENT</b><span></span><i></i></div>
 </div>
 
-<div id="menu" class="hidden">
-  <div class="panel">
-    <div class="kicker">柔術 &nbsp;·&nbsp; the gentle art</div>
-    <h1>Jiu-Jitsu Simulator</h1>
-    <p>Work the positional ladder: take it to the mat, pass, mount, take the back, finish. Points decide it if nobody taps.</p>
-    <label class="opt">Mode</label>
-    <div class="seg" id="optMode">
-      <button data-v="spar" class="on">Spar</button>
-      <button data-v="turns">Turn by turn</button>
-      <button data-v="drill">Drill</button>
+<main id="menu">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="wordmark"><img src="/lobby/mark.svg" width="36" height="36" alt=""><span>JIU-JITSU SIM</span></div>
+      <div class="room-label"><i></i>Training room</div>
+      <div class="menu-tools">
+        <button type="button" id="openControls"><svg class="icon" aria-hidden="true"><use href="#i-keys"></use></svg><span>Controls</span></button>
+        <button type="button" id="setupSound" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-sound"></use></svg><span>Sound on</span></button>
+      </div>
     </div>
-    <label class="opt">Opponent</label>
-    <div class="seg" id="optBelt">
-      <button data-v="white" class="on"><i style="background:#e9e6dc"></i>White</button>
-      <button data-v="blue"><i style="background:#2a55c4"></i>Blue</button>
-      <button data-v="purple"><i style="background:#7a3fb5"></i>Purple</button>
-      <button data-v="brown"><i style="background:#7a4a25"></i>Brown</button>
-      <button data-v="black"><i style="background:#000;outline:1px solid #666"></i>Black</button>
+  </header>
+  <div class="lobby-content">
+    <div class="lobby-grid">
+      <section class="poster" aria-labelledby="lobbyTitle">
+        <div class="poster-field">
+          <div class="poster-grid" aria-hidden="true"></div>
+          <div class="sun" aria-hidden="true"></div>
+          <div class="kanji" aria-hidden="true" lang="ja">柔術</div>
+          <img class="grapplers" src="/lobby/grapplers.webp" alt="The simulator’s blue-gi and white-gi fighters facing each other on the mat" width="690" height="863" fetchpriority="high">
+          <div class="poster-type">
+            <div class="poster-caption"><i></i>The gentle art</div>
+            <h1 id="lobbyTitle">Jiu-Jitsu<br><em>Simulator</em></h1>
+            <p class="poster-description">You wear the white gi. Win on points or by submission.</p>
+          </div>
+          <div class="poster-floor" aria-hidden="true"></div>
+        </div>
+        <div class="poster-foot">
+          <div class="inventory"><span><b>13</b> Positions</span><i></i><span><b>92</b> Techniques</span></div>
+          <button type="button" id="watchDemo"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>Watch demo</button>
+        </div>
+      </section>
+      <form id="setupForm" class="setup-card">
+        <div class="setup-title"><h2>Session setup</h2><svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg></div>
+        <fieldset><legend>Training mode</legend><div class="choice-row modes" id="optMode">
+            <label class="choice"><input type="radio" name="mode" value="spar" checked><span class="choice-face"><svg class="icon" aria-hidden="true"><use href="#i-spar"></use></svg>Spar</span></label>
+            <label class="choice"><input type="radio" name="mode" value="turns"><span class="choice-face"><svg class="icon" aria-hidden="true"><use href="#i-turns"></use></svg>Turn by turn</span></label>
+            <label class="choice"><input type="radio" name="mode" value="drill"><span class="choice-face"><svg class="icon" aria-hidden="true"><use href="#i-drill"></use></svg>Drill</span></label>
+          </div>
+          <p class="mode-help" id="modeHelp" aria-live="polite"></p>
+        </fieldset>
+        <fieldset><legend>Opponent belt</legend><div class="choice-row belts" id="optBelt">
+            <label class="choice"><input type="radio" name="belt" value="white" checked><span class="choice-face"><i class="fabric white"></i>White</span></label>
+            <label class="choice"><input type="radio" name="belt" value="blue"><span class="choice-face"><i class="fabric blue"></i>Blue</span></label>
+            <label class="choice"><input type="radio" name="belt" value="purple"><span class="choice-face"><i class="fabric purple"></i>Purple</span></label>
+            <label class="choice"><input type="radio" name="belt" value="brown"><span class="choice-face"><i class="fabric brown"></i>Brown</span></label>
+            <label class="choice"><input type="radio" name="belt" value="black"><span class="choice-face"><i class="fabric black"></i>Black</span></label>
+          </div></fieldset>
+        <div id="styleField" class="form-field"><label for="optStyle">Opponent style</label>
+          <div class="select-wrap"><select id="optStyle" name="style"><option value="balanced">Balanced</option><option value="wrestler">Wrestler</option><option value="guard">Guard player</option><option value="hunter">Submission hunter</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></div>
+        </div>
+        <fieldset id="lengthField"><legend id="lengthLabel">Match length</legend><div class="choice-row lengths" id="optTime">
+            <label class="choice"><input type="radio" name="duration" value="120"><span class="choice-face"><span data-length>2 min</span></span></label>
+            <label class="choice"><input type="radio" name="duration" value="300" checked><span class="choice-face"><span data-length>5 min</span></span></label>
+          </div></fieldset>
+        <div class="start-area"><p id="setupStatus" role="status"></p>
+          <button type="submit" class="start-btn" id="btnStart"><span>Start sparring</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+        </div>
+      </form>
     </div>
-    <label class="opt">Opponent's style</label>
-    <div class="seg" id="optStyle">
-      <button data-v="balanced" class="on">Balanced</button>
-      <button data-v="wrestler">Wrestler</button>
-      <button data-v="guard">Guard</button>
-      <button data-v="hunter">Sub hunter</button>
-    </div>
-    <label class="opt">Match length</label>
-    <div class="seg" id="optTime">
-      <button data-v="120">2:00</button>
-      <button data-v="300" class="on">5:00</button>
-    </div>
-    <button class="go" id="btnStart">Slap and bump</button>
-    <div class="keys">
-      <kbd>1</kbd>–<kbd>9</kbd> technique &nbsp; <kbd>R</kbd> breathe and base &nbsp; <kbd>Space</kbd> defend, squeeze, escape<br />
-      <kbd>T</kbd> match tree &nbsp; <kbd>L</kbd> learn &nbsp; <kbd>P</kbd> pause &nbsp; <kbd>↑</kbd><kbd>↓</kbd><kbd>Enter</kbd> menu<br />
-      Drag to orbit, scroll to zoom. You are the fighter in the white gi with the red headband.
-    </div>
+    <aside class="quick-controls" aria-label="Quick controls">
+      <strong><svg class="icon" aria-hidden="true"><use href="#i-keys"></use></svg>Quick controls</strong>
+      <span><kbd>1–9</kbd> Select technique</span><span><kbd>Space</kbd> Defend</span><span><kbd>R</kbd> Recover</span><span><svg class="icon" aria-hidden="true"><use href="#i-mouse"></use></svg> Drag to orbit</span>
+    </aside>
   </div>
-</div>
+</main>
+<dialog id="controlsDialog" aria-labelledby="controlsTitle">
+  <header><h2 id="controlsTitle">Mat controls</h2><button type="button" id="closeControls" class="drawer-close" aria-label="Close controls"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></header>
+  <p>You wear the white gi and the red headband. Select a technique to act from your current position.</p>
+  <dl>
+    <div><dt>Choose a technique</dt><dd><kbd>1–9</kbd></dd></div>
+    <div><dt>Browse and confirm</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></dd></div>
+    <div><dt>Defend or contest a submission</dt><dd><kbd>Space</kbd></dd></div>
+    <div><dt>Recover stamina</dt><dd><kbd>R</kbd></dd></div>
+    <div><dt>Learn / Match tree</dt><dd><kbd>L</kbd> / <kbd>T</kbd></dd></div>
+    <div><dt>Pause / Resume</dt><dd><kbd>P</kbd> / <kbd>Esc</kbd></dd></div>
+    <div><dt>Orbit / Zoom</dt><dd>Drag / Scroll or pinch</dd></div>
+  </dl>
+  <p class="touch-help">On touchscreens, tap a technique or an incoming prompt to respond.</p>
+</dialog>
+<button type="button" id="leaveDemo" class="glass hidden">Back to setup</button>
 
-<div id="result" class="hidden">
+<div id="result" class="hidden" role="dialog" aria-modal="true" aria-labelledby="resTitle" aria-describedby="resDetail">
   <div class="card glass">
     <h1 id="resTitle">Win</h1>
     <p id="resDetail"></p>
@@ -461,6 +509,6 @@
 
 <div id="sheet" class="hidden"></div>
 
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/setup.js"></script>
 </body>
 </html>

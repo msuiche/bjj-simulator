@@ -8,7 +8,7 @@ import { Game } from './game.js';
 import { UI } from './ui.js';
 import { buildStage } from './stage.js';
 import { createPost } from './post.js';
-import { Sfx } from './audio.js';
+import { sound as sfx } from './audio.js';
 import { softDot } from './textures.js';
 import { loadFaceAsset } from './faceAsset.js';
 import { MotionFx } from './fx.js';
@@ -115,8 +115,8 @@ const rings = [0xfff0c8, 0x4f7fe8].map((color) => {
 const tagPos = [new THREE.Vector3(), new THREE.Vector3()];
 function updateMarkers() {
   const playing = game.mode !== 'demo';
-  const W = window.innerWidth;
-  const H = window.innerHeight;
+  const W = canvas.clientWidth;
+  const H = canvas.clientHeight;
   for (let i = 0; i < 2; i++) {
     const P = fighters[i].j.P;
     rings[i].visible = playing && ui.view.rings;
@@ -167,21 +167,21 @@ function updatePuffs(dt) {
 
 // ----- game, UI, sound -----
 const game = new Game(fighters);
-const ui = new UI(game);
-const sfx = new Sfx();
-ui.sfx = sfx;
+export const ui = new UI(game);
 
 const post = params.has('nofx') ? null : createPost(renderer, scene, camera, noAO);
 
 function resize() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
+  // Keep both fighters in frame on a narrow mat.
+  camera.zoom = Math.min(1, camera.aspect / 0.92);
   camera.updateProjectionMatrix();
   if (post) post.setSize(w, h, pixelRatio);
 }
-window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe(canvas);
 resize();
 
 // Step quality down if the machine cannot hold a smooth frame rate.
@@ -380,6 +380,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 function frame() {
   requestAnimationFrame(frame);
   const realDt = Math.min(clock.getDelta(), 0.05);
+  if (!sheet && game.mode === 'demo' && !ui.watchingDemo) return;
   stage.update(time + realDt);
   if (sheet) {
     time += realDt;
@@ -446,7 +447,6 @@ function frame() {
   ui.render(realDt);
 }
 
-if (!sheet) ui.showMenu();
 frame();
 
 window.__bjj = { game, fighters, ui, camera, controls, POSES, stage, post, sfx, director, renderer, scene, perf, contacts, stepFighters };

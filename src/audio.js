@@ -114,3 +114,5 @@ export class Sfx {
     this.tone(147, 147, 0.7, 'square', 0.08, 0.01);
   }
 }
+
+export const sound = new Sfx();

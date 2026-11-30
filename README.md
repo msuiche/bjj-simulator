@@ -62,7 +62,7 @@ Requires Node 18 or newer. There is no backend: the build is a static site.
 
 ## How it works
 
-Almost everything is generated in code at load time; the only asset file is the face.
+The setup screen loads first. Starting a session or choosing **Watch demo** loads the 3D dojo. The poster shows the simulator’s own fighters. The face mesh is the only external model.
 
 - **Rig and poses** (`src/rig.js`, `src/poses.js`, `src/poses/`): each fighter is a pelvis, chest and head frame plus hand and foot targets solved with two-bone inverse kinematics. Positions are authored as world-space targets for both fighters at once, so grips and hooks line up. Every pose carries a written description of what it should look like, which is also what the Learn panel shows.
 - **Body** (`src/body.js`, `src/head.js`): the torso, sleeves and trousers are re-lofted around the solved joints every frame, which gives smooth elbows, knees and spine without skinning. Lapels, belt and jacket skirt ride on the torso surface. Shading is two-tone cel shading with inverted-hull ink outlines (`src/toon.js`).
