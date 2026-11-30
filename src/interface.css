@@ -41,7 +41,8 @@ button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible
 .room-label i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .menu-tools { margin-left: auto; gap: 10px; }
 .menu-tools button, .poster-foot button { gap: 8px; color: var(--paper); font: 600 13px var(--body); background: transparent; border: 1px solid transparent; border-radius: 4px; min-height: 40px; padding: 0 12px; }
-.menu-tools button:hover, .poster-foot button:hover { background-color: #303235; border-color: #5d6061; }
+.menu-tools button:hover, .poster-foot button:hover, .menu-tools a:hover { background-color: #303235; border-color: #5d6061; }
+.menu-tools a { display: flex; align-items: center; gap: 8px; color: var(--paper); font: 600 13px var(--body); text-decoration: none; border: 1px solid transparent; border-radius: 4px; min-height: 40px; padding: 0 12px; }
 .menu-tools button:last-child { border-color: var(--edge); }
 .menu-tools .icon { width: 17px; height: 17px; }
 .lobby-content { padding-block: clamp(22px, 4.2vh, 46px) 24px; }
@@ -141,7 +142,9 @@ button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible
   .wordmark img { width: 28px; height: 28px; }
   .room-label { display: none; }
   .menu-tools { gap: 3px; }
-  .menu-tools button { min-height: 44px; padding-inline: 8px; font-size: 12px; }
+  .menu-tools button, .menu-tools a { min-height: 44px; padding-inline: 8px; font-size: 12px; }
+  .menu-tools a span { display: none; }
+  .menu-tools a { min-width: 44px; justify-content: center; }
   .menu-tools button:last-child { border: none; }
   .lobby-content { padding-block: 14px 22px; }
   .lobby-grid { grid-template-columns: 1fr; gap: 14px; }
@@ -315,3 +318,10 @@ body:has(#viewMenu:not(.hidden)) #prompt, body:has(#learn:not(.hidden)) #prompt,
 .srow button:hover { border-color: var(--gold); color: var(--gold); }
 #learnBody a.study { display: block; margin-top: 14px; padding: 9px 12px; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 3px; background: rgba(255, 240, 220, 0.06); color: var(--text); text-decoration: none; font: 13.5px/1.35 var(--body); }
 #learnBody a.study small { display: block; margin-top: 2px; color: var(--dim); font-size: 11.5px; }
+
+/* Phones: keep the header tools and the poster footer on one line */
+@media (max-width: 480px) {
+  #openControls span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #openControls { min-width: 44px; justify-content: center; }
+  .inventory span:nth-of-type(3), .inventory i:nth-of-type(2) { display: none; }
+}
